@@ -224,7 +224,7 @@ def system_control(action):
             pass
     if os.name != 'posix' or not Path(helper).is_file():
         raise RuntimeError('NUC-bediening is nog niet geïnstalleerd.')
-    if action not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open'):
+    if action not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup'):
         raise ValueError('Ongeldige NUC-actie.')
     result = subprocess.run(['sudo', '-n', helper, action], capture_output=True, text=True,
                             timeout=15 if action in ('kiosk', 'windowed', 'kiosk-open') else 8)
@@ -1017,7 +1017,14 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                             if incoming.get('recover') is True:
                                 camera.pause(incoming.get('reason') or 'Camera aan; wacht op een leeg bord.')
                             else:
-                                camera.configure(enabled, recording, current['revision'])
+                                if enabled:
+                                    def start_camera_software():
+                                        if camera.base != 'http://127.0.0.1:3180':
+                                            raise RuntimeError('Geen verbinding met de ingestelde AutoDarts-server.')
+                                        system_control('camera-start')
+                                    camera.activate(recording, current['revision'], start_camera_software)
+                                else:
+                                    camera.configure(False, recording, current['revision'])
                             follow_camera(allow_draft=incoming.get('recover') is not True)
                         except (OSError, URLError):
                             return self.reply(503, {'error': 'AutoDarts kon niet uit stand-by starten. Probeer opnieuw.'})

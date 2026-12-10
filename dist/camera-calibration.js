@@ -1,6 +1,6 @@
 import {canControl,takeControl} from './controller.js';
 
-export function calibrationControls({container,bind,getStatus,cameraOn,changing,onStatus,resume,timeout}){
+export function calibrationControls({container,bind,getStatus,cameraOn,changing,onStatus,resume,restart,timeout}){
  const open=document.createElement('button');open.id='camera-calibration-open';open.type='button';open.textContent='Kalibreren';open.setAttribute('aria-label','Camera’s kalibreren');open.disabled=true;
  container.append(open);
  const style=document.createElement('link');style.rel='stylesheet';style.href='camera-calibration.css';document.head.append(style);
@@ -44,7 +44,7 @@ export function calibrationControls({container,bind,getStatus,cameraOn,changing,
   q('test-status').textContent=stage?.testError||(!stage?.running?'AutoDarts is nog niet actief; houd het bord leeg.':hits.length?'Vergelijk deze metingen met de darts in het bord.':'Houd het bord leeg totdat de kalibratie klaar is.');
  }
  bind(open,async()=>{if(open.disabled)return;errorText='';q('empty').checked=false;q('verified').checked=false;update();dialog.showModal();try{const value=await request('/api/autoscoring/calibration');supported=true;update({calibration:value});}catch(error){supported=false;errorText=error.message;update();q('current').textContent=error.message;}});
- bind(q('restart'),async()=>{if(q('restart').disabled)return;busy=true;update();try{await resume();}finally{busy=false;update();}});
+ bind(q('restart'),async()=>{if(q('restart').disabled)return;busy=true;update();try{await restart();}finally{busy=false;update();}});
  bind(q('close'),()=>dialog.close());
  q('empty').onchange=()=>update();q('verified').onchange=()=>update();
  bind(q('start'),async()=>{

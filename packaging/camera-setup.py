@@ -41,7 +41,7 @@ def shortcuts():
 
 
 def launch_detector():
-    if detector().get('running'):
+    if type(detector().get('running')) is bool:
         return
     # Respect an existing headless installation instead of competing for cameras.
     if subprocess.run(['systemctl', '--user', 'is-active', '--quiet', 'autodarts.service']).returncode == 0:
@@ -64,14 +64,14 @@ def display_settings():
 
 
 def install_detector():
-    if APPIMAGE.is_file() or detector().get('running'):
+    if APPIMAGE.is_file() or type(detector().get('running')) is bool:
         return
     # Download directly from the official publisher, not redistributed in our deb.
     with tempfile.TemporaryDirectory(prefix='hitters-camera-') as directory:
         script = Path(directory) / 'install.sh'
         subprocess.run(['curl', '--fail', '--location', '--proto', '=https',
                         '--tlsv1.2', '--connect-timeout', '15', '--max-time', '90',
-                        'https://autodarts.sh', '--output', str(script)], check=True,
+                        'https://autodarts.sh/sh/install.sh', '--output', str(script)], check=True,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         log = CONFIG / 'camera-install.log'
         with log.open('w') as output:
@@ -83,6 +83,11 @@ def install_detector():
 
 
 def main():
+    if sys.argv[1:] == ['--launch-only']:
+        if os.geteuid() == 0:
+            raise SystemExit('Start AutoDarts vanuit de aangemelde desktopgebruiker.')
+        launch_detector()
+        return
     automatic = '--autostart' in sys.argv
     if automatic and not MARKER.exists():
         return

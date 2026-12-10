@@ -61,6 +61,8 @@ class AutoDartsBridge:
         self.resume_blocker = lambda: ''
         self.calibration = {'stage': 'idle', 'message': 'Nog geen kalibratie gestart vanuit de app.'}
         self.calibration_geometry = None
+        self.calibration_checked = 0
+        self.startup = {'stage': 'idle', 'message': ''}
 
     def calibration_busy(self):
         return self.calibration['stage'] in ('starting', 'calibrating')
@@ -86,9 +88,11 @@ class AutoDartsBridge:
                     pending=self.pending[0] if self.pending else None,
                     droppedCaptures=self.dropped, captureError=self.capture_error,
                     analysis=self.analysis_status, waiting=self.enabled and not self.armed,
-                    calibration=self.calibration_status())
+                    calibration=self.calibration_status(), startup=dict(self.startup))
 
     def read_calibration(self):
+        with self.lock:
+            self.calibration_checked = time.monotonic()
         geometry = json.loads(self.fetch('config/calibration/geometry'))
         if not isinstance(geometry, dict):
             raise ValueError('AutoDarts geeft geen geldige bordkalibratie terug.')
@@ -102,6 +106,8 @@ class AutoDartsBridge:
         The slow hardware operation runs outside the match lock. Test darts are
         read-only and never enter the scoring queue, even if the dialog closes.
         """
+        if self.startup['stage'] == 'starting':
+            raise ValueError('Wacht tot de camera’s zijn gestart.')
         if self.calibration_busy():
             raise ValueError('De kalibratie is al bezig. Wacht tot deze klaar is.')
         if not self.connected or not self.latest:
@@ -197,10 +203,64 @@ class AutoDartsBridge:
             except (ValueError, TypeError, AttributeError):
                 pass
 
-    def configure(self, enabled, recording, revision):
+    def activate(self, recording, revision, starter):
+        """Schedule explicit camera startup without holding up match requests.
+
+        Called with the match lock. Only the worker touches hardware; normal
+        polling still requires a fresh empty board before accepting any darts.
+        """
+        if self.startup['stage'] == 'starting':
+            return
+        self.configure(True, recording, revision, wake=False)
+        if self.connected and (self.latest or {}).get('running'):
+            self.startup = {'stage': 'ready', 'message': ''}
+            return
+        self.startup = {'stage': 'starting', 'message': 'AutoDarts en camera’s starten. Houd het bord leeg.'}
+        self.message = self.startup['message']
+        self.starting_until = time.monotonic() + 35
+        threading.Thread(target=self._activate, args=(starter,), daemon=True, name='autodarts-start').start()
+
+    def _activate(self, starter):
+        try:
+            deadline = time.monotonic() + 30
+            launched = sent_start = False
+            while time.monotonic() < deadline:
+                with self.lock:
+                    if not self.enabled:
+                        self.startup = {'stage': 'idle', 'message': ''}
+                        return
+                try:
+                    value = json.loads(self.fetch('state', 100_000))
+                except (OSError, ValueError):
+                    if not launched:
+                        launched = True
+                        starter()
+                    time.sleep(.35)
+                    continue
+                if not isinstance(value, dict) or type(value.get('running')) is not bool:
+                    raise ValueError('De AutoDarts-status wordt niet herkend. Open AutoDarts en controleer de installatie.')
+                if value['running']:
+                    with self.lock:
+                        self.startup = {'stage': 'ready', 'message': ''}
+                        self.starting_until = 0
+                    return
+                if not sent_start:
+                    with urlopen(Request(self.base + '/api/start', method='PUT'), timeout=8) as response:
+                        response.read(1024)
+                    sent_start = True
+                time.sleep(.35)
+            raise ValueError('AutoDarts start de camera’s nog niet. Open Camera’s instellen en controleer je bord, account en USB-camera’s.')
+        except Exception as error:
+            message = 'Camera starten mislukt: ' + str(error)
+            with self.lock:
+                self.startup = {'stage': 'error', 'message': message}
+                self.starting_until = 0
+                self.pause(message)
+
+    def configure(self, enabled, recording, revision, wake=True):
         if enabled and self.calibration_busy():
             raise ValueError('Wacht tot de camerakalibratie klaar is.')
-        if enabled and self.latest and not self.latest.get('running'):
+        if wake and enabled and self.latest and not self.latest.get('running'):
             # Official local lifecycle endpoint, verified against Detection 2.0.2.
             # Wake only on explicit user request; never alter calibration/account.
             with urlopen(Request(self.base+'/api/start', method='PUT'), timeout=3) as r:
@@ -214,6 +274,8 @@ class AutoDartsBridge:
         self.seen = []
         self.expected_revision = revision
         self.blocked = ''
+        if not enabled:
+            self.startup = {'stage': 'idle', 'message': ''}
         self.message = 'Haal alle darts uit het bord om te beginnen.' if enabled else 'Handmatige invoer'
         if enabled and self.calibration['stage'] == 'testing':
             self.calibration.update(stage='complete', message='Proefworpen gecontroleerd. Score-invoer hervat zodra het bord leeg is.')
@@ -268,7 +330,7 @@ class AutoDartsBridge:
             if self.enabled and time.monotonic() < self.starting_until:
                 self.message = 'AutoDarts start de camera’s; houd het bord leeg.'
                 return
-            if self.enabled: self.pause('AutoDarts is gestopt. Hervat na controle.')
+            if self.enabled: self.pause(self.startup['message'] if self.startup['stage'] == 'error' else 'AutoDarts is gestopt. Hervat na controle.')
             return
         self.starting_until = 0
         empty = n == 0 and status == 'Throw'
@@ -328,8 +390,14 @@ class AutoDartsBridge:
                 with self.lock:
                     started_detection = bool(value.get('running')) and not bool((self.latest or {}).get('running'))
                     self.observe(value)
+                    # The detector announces running before camera setup may be
+                    # loaded. Retry a zero-camera snapshot instead of caching
+                    # it forever; refresh healthy metadata at a lower rate.
+                    geometry = self.calibration_geometry or {}
+                    interval = 15 if geometry.get('numCams', 0) and geometry.get('calibrated') else 2
+                    refresh_calibration = bool(value.get('running')) and time.monotonic() - self.calibration_checked >= interval
                     capture = self.recording and raw != previous
-                if started_detection:
+                if started_detection or refresh_calibration:
                     # A stopped detector may report empty runtime geometry even
                     # though a saved calibration exists. Refresh once it starts.
                     try: self.read_calibration()
@@ -341,7 +409,9 @@ class AutoDartsBridge:
             except Exception:
                 with self.lock:
                     self.connected = False
-                    if self.enabled: self.pause('Camera aan; verbinding verloren. Herstel volgt automatisch met een leeg bord.')
+                    if self.enabled:
+                        self.pause(self.startup['message'] if self.startup['stage'] in ('starting', 'error') else
+                                   'Camera aan; verbinding verloren. Kies Camera aan om AutoDarts opnieuw te starten.')
                 previous = None
             time.sleep(max(.05, .15 - (time.monotonic() - started)))
 

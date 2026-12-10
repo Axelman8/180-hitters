@@ -36,6 +36,17 @@ with tempfile.TemporaryDirectory() as tmp:
       if mode=='local':assert not reads,'Standalone play must not poll the NUC cameras'
      else:
       expect(tile).to_have_count(0)
+      # A missing AutoDarts backend must not permanently disable retry/start.
+      camera.update(available=False,connected=False,message='AutoDarts niet gestart')
+      expect(page.locator('#camera-calibration-open')).to_be_disabled()
+      expect(page.locator('#camera-game-toggle')).to_be_enabled()
+      page.locator('#camera-game-toggle').click()
+      expect(page.locator('#autoscoring-note')).to_be_visible()
+      expect(page.locator('#camera-game-toggle')).to_have_attribute('aria-pressed','false')
+      expect(page.locator('#camera-game-toggle')).to_be_enabled()
+      camera.update(available=True,connected=True,enabled=False,message='Gereed');writes.clear()
+      expect(page.locator('#autoscoring-note')).to_contain_text('Camera: Gereed',timeout=8000)
+      expect(page.locator('#camera-game-toggle')).to_have_text('Camera uit')
       expect(page.locator('body>header>#camera-game-controls')).to_be_visible();assert page.locator('#camera-game-controls').count()==1
       controls=[page.locator(id).bounding_box() for id in ['#mode-status','#camera-game-toggle','#camera-calibration-open','#toggle-toolbar']]
       for box in controls:assert box['x']>=0 and box['x']+box['width']<=width+1,controls

@@ -10,6 +10,18 @@ wanneer Windows Firewall dit vraagt. Gebruik hetzelfde wifi-netwerk.
 De installer is nog niet voorzien van een uitgeverscertificaat.
 
 UBUNTU 22.04+ / DEBIAN 12+ (64-bit Intel/AMD, desktop met systemd)
+Bij een oude installatie of een grijze knop Installed in App Center:
+1. Download 180-Hitters-Linux-Installer.deb van de laatste GitHub-release.
+2. Installeer deze kleine herstelhulp met je Linux-wachtwoord.
+3. Open '180 Hitters installeren en herstellen' in het toepassingenmenu.
+4. Kies 'Installeren / bijwerken / herstellen' en bevestig het Linux-venster.
+De hulp toont voortgang en controleert of de bijgewerkte app echt draait.
+Met Diagnose kopieren kun je een foutmelding delen zonder een foto.
+Potentially unsafe / Unknown publisher is de standaardmelding voor een
+gedownload pakket; Installed betekent dat dit pakket al is geinstalleerd.
+De herstelhulp omzeilt geen handtekeningcontrole.
+
+Rechtstreeks het applicatiepakket installeren:
 1. Download DartsApp-Ubuntu-Debian-amd64.deb.
 2. Open het bestand met Software installeren en kies Installeren.
 3. Start DartsApp via het toepassingenmenu.

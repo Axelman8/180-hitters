@@ -5,6 +5,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from installer_files import add_installer
 
 version = sys.argv[1]
 camera_bundle = '--cameras' in sys.argv[2:]
@@ -12,6 +13,7 @@ assert re.fullmatch(r'\d+\.\d+\.\d+', version)
 with tempfile.TemporaryDirectory(prefix='dartsapp-package-') as tmp:
     root = Path(tmp)
     root.chmod(0o755)
+    add_installer(root)
     def write(name, text, executable=False):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +90,7 @@ Section: games
 Priority: optional
 Architecture: amd64
 Maintainer: Axelman8 <noreply@users.noreply.github.com>
-Depends: python3 (>= 3.10), python3-dbus, python3-gi, bluez, systemd, sudo, adduser, xdg-utils, xdg-user-dirs, libglib2.0-bin, python3-tk, curl, ca-certificates, gnome-control-center, v4l-utils, polkitd | policykit-1
+Depends: python3 (>= 3.10), python3-dbus, python3-gi, bluez, systemd, sudo, adduser, xdg-utils, xdg-user-dirs, libglib2.0-bin, python3-tk, curl, ca-certificates, gnome-control-center, v4l-utils, polkitd | policykit-1, pkexec | policykit-1
 Recommends: firefox-esr | firefox | chromium | chromium-browser
 Homepage: https://github.com/Axelman8/180-hitters
 Description: 180 Hitters touchscreen darts scoreboard

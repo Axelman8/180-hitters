@@ -25,13 +25,16 @@ with tempfile.TemporaryDirectory() as directory:
     with patch.object(setup, 'detector', return_value={}), patch.object(setup.subprocess, 'run', side_effect=run):
         setup.install_detector()
         assert any(c[0] == 'bash' and c[-1] == '--desktop' for c in calls)
-        assert any('https://autodarts.sh' in c for c in calls)
+        assert any('https://autodarts.sh/sh/install.sh' in c for c in calls)
         count = len(calls)
         setup.install_detector()
         assert len(calls) == count  # no repeated installation
     with patch.object(setup, 'detector', return_value={'running':True}), patch.object(setup.subprocess, 'Popen') as start:
         setup.launch_detector()
         start.assert_not_called()  # no second camera owner
+    with patch.object(setup, 'detector', return_value={'running':False}), patch.object(setup.subprocess, 'Popen') as start:
+        setup.launch_detector()
+        start.assert_not_called()  # a stopped API still has a camera owner
     setup.APPIMAGE.unlink()
     with patch.object(setup, 'detector', return_value={}), patch.object(setup.subprocess, 'run', return_value=SimpleNamespace(returncode=1)):
         try:

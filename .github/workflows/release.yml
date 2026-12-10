@@ -57,6 +57,8 @@ jobs:
           node tests/game-feedback.mjs
           python3 tests/test_camera_bull_choice.py
           python3 tests/test_camera_calibration.py
+          python3 tests/test_camera_activation.py
+          python3 tests/test_linux_installer.py
           node tests/lives-correction.mjs
           node tests/training-bot-darts.mjs
           node tests/gotcha-bot.mjs
@@ -105,9 +107,11 @@ jobs:
           mkdir -p dist/downloads release-payload linux-package windows-package
           cp camera-calibrate-gui.py dist/camera-calibrate-gui.py
           cp system-control.py dist/system-control.py
+          cp packaging/camera-setup.py dist/camera-setup.py
           cp android/app/build/outputs/apk/release/app-release.apk dist/downloads/180-Hitters.apk
           sha256sum dist/downloads/180-Hitters.apk > 180-Hitters.apk.sha256
           cp -a dist server.py online-relay.py autodarts_bridge.py camera_research.py bluetooth-bridge.py nuc-update.py kiosk-control.py camera-calibrate-gui.py calibreer-cameras.py install-calibreer-cameras.sh release-payload/
+          cp packaging/camera-setup.py release-payload/camera-setup.py
           printf '%s\n' "${GITHUB_REF_NAME#v}" > release-payload/.version
           tar -C release-payload -czf 180-hitters-nuc.tar.gz .
           sha256sum 180-hitters-nuc.tar.gz > 180-hitters-nuc.tar.gz.sha256
@@ -124,11 +128,14 @@ jobs:
         run: |
           python3 packaging/build-deb.py "${GITHUB_REF_NAME#v}"
           python3 packaging/build-deb.py "${GITHUB_REF_NAME#v}" --cameras
+          python3 packaging/build-installer-deb.py "${GITHUB_REF_NAME#v}"
           python3 packaging/test-camera-setup.py
           python3 tests/test_camera_calibrator.py
           python3 packaging/test-install.py linux
           xvfb-run -a /usr/bin/python3 packaging/test-camera-wizard-ui.py
           xvfb-run -a /usr/bin/python3 packaging/test-camera-calibrate-gui.py
+          xvfb-run -a /usr/bin/python3 packaging/test-linux-installer-ui.py
+          sha256sum 180-Hitters-Linux-Installer.deb > 180-Hitters-Linux-Installer.deb.sha256
           sha256sum 180-Hitters-NUC-Cameras-Ubuntu-amd64.deb > 180-Hitters-NUC-Cameras-Ubuntu-amd64.deb.sha256
           sha256sum DartsApp-Ubuntu-Debian-amd64.deb > DartsApp-Ubuntu-Debian-amd64.deb.sha256
 
@@ -166,6 +173,8 @@ jobs:
           DartsApp-Setup-Windows-x64.exe.sha256
           DartsApp-Ubuntu-Debian-amd64.deb
           DartsApp-Ubuntu-Debian-amd64.deb.sha256
+          180-Hitters-Linux-Installer.deb
+          180-Hitters-Linux-Installer.deb.sha256
           180-Hitters-NUC-Cameras-Ubuntu-amd64.deb
           180-Hitters-NUC-Cameras-Ubuntu-amd64.deb.sha256
           packaging/CAMERA-INSTALLATIE.txt

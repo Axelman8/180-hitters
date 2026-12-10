@@ -1,5 +1,13 @@
 # Linux installation and package trust
 
+## Graphical recovery for an older NUC
+
+Download [180-Hitters-Linux-Installer.deb](https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-Linux-Installer.deb), install the small helper, then open **180 Hitters installeren en herstellen** in the applications menu. Select **Installeren / bijwerken / herstellen**. Confirm the standard Linux administrator dialog. The helper registers the scoped signing key, lets APT verify the repository and package, and only reports completion once the new app server is running. Existing players, matches and camera calibration stay separate from the application files. Use **Diagnose kopiëren** if an operation fails.
+
+The helper is a separate package so an already-installed older `dartsapp` package does not disable its installation button. Ubuntu App Center's **Potentially unsafe / Unknown publisher** banner is a generic notice about third-party downloads, not proof of an invalid signature. A gray **Installed** button means the selected downloaded package is already installed. Signing the APT source does not remove this App Center notice.
+
+## Direct application package
+
 Download [DartsApp-Ubuntu-Debian-amd64.deb](https://github.com/Axelman8/180-hitters/releases/latest/download/DartsApp-Ubuntu-Debian-amd64.deb) on the NUC, open it with the Linux package installer and confirm using the Linux administrator password. The package includes the app, its signed software source and the source-specific public verification key. Existing player lists and saved games are migrated by the installer.
 
 This first approval cannot be made by the downloaded file itself. Ubuntu/Debian do not automatically trust every file merely because its developer signed it. A script execution warning, an untrusted desktop launcher and an APT repository signature failure are separate issues. The signed source provides a verifiable chain for subsequent package-manager downloads; it does not disable these other controls or guarantee acceptance on every unknown NUC.

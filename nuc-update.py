@@ -95,6 +95,11 @@ def ensure_system_helper():
     durable_copy(source, temporary)
     temporary.chmod(0o755)
     temporary.replace(target)
+    camera_source = ROOT / 'dist' / 'camera-setup.py'
+    if camera_source.is_file():
+        temporary_camera = ROOT / 'camera-setup.py.next'
+        durable_copy(camera_source, temporary_camera)
+        temporary_camera.replace(ROOT / 'camera-setup.py')
     sudoers = Path('/etc/sudoers.d/dartsapp-system')
     sudoers.parent.mkdir(parents=True, exist_ok=True)
     next_sudoers = sudoers.with_suffix('.next')
@@ -224,8 +229,8 @@ def install(bundle, version):
         shutil.rmtree(old_dist, ignore_errors=True)
         if (ROOT / 'dist').exists(): (ROOT / 'dist').replace(old_dist)
         next_dist.replace(ROOT / 'dist')
-        for name in ('autodarts_bridge.py', 'camera_research.py', 'server.py', 'online-relay.py', 'bluetooth-bridge.py', 'nuc-update.py', 'kiosk-control.py', 'camera-calibrate-gui.py'):
-            if name in ('autodarts_bridge.py', 'camera_research.py') and not (extracted / name).exists(): continue
+        for name in ('autodarts_bridge.py', 'camera_research.py', 'server.py', 'online-relay.py', 'bluetooth-bridge.py', 'nuc-update.py', 'kiosk-control.py', 'camera-calibrate-gui.py', 'camera-setup.py'):
+            if name in ('autodarts_bridge.py', 'camera_research.py', 'camera-setup.py') and not (extracted / name).exists(): continue
             temporary = ROOT / (name + '.next')
             durable_copy(extracted / name, temporary)
             temporary.replace(ROOT / name)

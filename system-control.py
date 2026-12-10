@@ -37,7 +37,7 @@ def user_service(action):
                     '/usr/bin/systemctl', '--user', action, 'oche-darts-bluetooth.service'], check=True)
 
 
-def desktop_session():
+def desktop_session(require_display=True):
     """Return the active local graphical account and its display environment."""
     sessions = subprocess.run(['/usr/bin/loginctl', 'list-sessions', '--no-legend', '--no-pager'],
                               capture_output=True, text=True, timeout=5, check=True)
@@ -53,19 +53,24 @@ def desktop_session():
         if values.get('Active') != 'yes' or values.get('Remote') == 'yes' or values.get('Type') not in ('x11', 'wayland'):
             continue
         uid = int(values['User'])
+        if uid < 1000:
+            continue  # the GDM login screen is not the player's desktop
         account = pwd.getpwuid(uid)
         runtime = Path('/run/user') / str(uid)
         display = values.get('Display') or (':0' if Path('/tmp/.X11-unix/X0').exists() else '')
         authorities = [runtime / 'gdm' / 'Xauthority', Path(account.pw_dir) / '.Xauthority']
         authorities.extend(sorted(runtime.glob('.mutter-Xwaylandauth.*')))
         authority = next((path for path in authorities if path.is_file()), None)
-        if not display or authority is None:
+        if require_display and (not display or authority is None):
             continue
         environment = {
             'HOME': account.pw_dir, 'USER': account.pw_name, 'LOGNAME': account.pw_name,
-            'DISPLAY': display, 'XAUTHORITY': str(authority), 'XDG_RUNTIME_DIR': str(runtime),
+            'XDG_RUNTIME_DIR': str(runtime),
             'DBUS_SESSION_BUS_ADDRESS': f'unix:path={runtime}/bus',
         }
+        if display: environment['DISPLAY'] = display
+        if authority: environment['XAUTHORITY'] = str(authority)
+        if (runtime / 'wayland-0').exists(): environment['WAYLAND_DISPLAY'] = 'wayland-0'
         return account, environment
     raise RuntimeError('Meld de NUC eerst aan op het bureaublad.')
 
@@ -89,10 +94,46 @@ def kiosk_control(mode):
     return state
 
 
+def camera_software(setup=False):
+    # Start an installed system service first; never install/replace AutoDarts
+    # or open a second owner of the USB cameras during a recovery request.
+    if not setup:
+        state = subprocess.run(['systemctl', 'show', 'autodarts.service', '-p', 'LoadState', '--value'],
+                               capture_output=True, text=True, timeout=4)
+        if state.returncode == 0 and state.stdout.strip() == 'loaded':
+            subprocess.run(['systemctl', 'start', '--no-block', 'autodarts.service'], check=True, timeout=4)
+            return
+    account, environment = desktop_session(require_display=False)
+    prefix = ['/usr/sbin/runuser', '-u', account.pw_name, '--', '/usr/bin/env']
+    prefix.extend(f'{key}={value}' for key, value in environment.items())
+    if not setup:
+        state = subprocess.run([*prefix, 'systemctl', '--user', 'show', 'autodarts.service', '-p', 'LoadState', '--value'],
+                               capture_output=True, text=True, timeout=4)
+        if state.returncode == 0 and state.stdout.strip() == 'loaded':
+            subprocess.run([*prefix, 'systemctl', '--user', 'start', '--no-block', 'autodarts.service'], check=True, timeout=4)
+            return
+        appimage = Path(account.pw_dir) / '.local/bin/autodarts-desktop.AppImage'
+        if not appimage.is_file():
+            raise RuntimeError('AutoDarts is nog niet ingericht. Kies Camera’s instellen in het NUC-menu.')
+    scripts = [Path('/usr/lib/dartsapp/dist/camera-setup.py'), Path('/usr/lib/dartsapp/camera-setup.py'),
+               Path(account.pw_dir) / '.local/share/oche-darts/camera-setup.py']
+    script = next((path for path in scripts if path.is_file()), None)
+    if script is None:
+        raise RuntimeError('Werk de Linux-installatie van 180 Hitters bij om de camerasoftware te starten.')
+    command = [*prefix, '/usr/bin/python3', str(script)]
+    if not setup: command.append('--launch-only')
+    subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'apply-bluetooth-on', 'apply-bluetooth-off', 'apply-wifi-on', 'apply-wifi-off'):
+    if len(sys.argv) != 2 or sys.argv[1] not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'apply-bluetooth-on', 'apply-bluetooth-off', 'apply-wifi-on', 'apply-wifi-off'):
         raise SystemExit('Ongeldige actie')
     action = sys.argv[1]
+    if action in ('camera-start', 'camera-setup'):
+        camera_software(setup=action == 'camera-setup')
+        print(json.dumps({'message': 'AutoDarts wordt gestart.' if action == 'camera-start' else 'Camera-instellingen geopend.'}))
+        return
     if action == 'apply-bluetooth-off':
         user_service('stop')
         subprocess.run(['bluetoothctl', 'power', 'off'], check=True)

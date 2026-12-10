@@ -93,6 +93,9 @@ else:
             except OSError:time.sleep(.1)
         else:raise AssertionError('Legacy NUC fixture did not start')
     subprocess.run(['sudo', 'apt-get', 'update', '-qq'], check=True)
+    subprocess.run(['sudo', 'apt-get', 'install', '--no-install-recommends', '-y', './180-Hitters-Linux-Installer.deb'], check=True)
+    assert Path('/usr/bin/180-hitters-installer').is_file()
+    if legacy: assert json.loads(request('/api/desktop-installation'))['version'] == '1.8.22'
     package = './DartsApp-Ubuntu-Debian-amd64.deb'
     subprocess.run(['sudo', 'apt-get', 'install', '--no-install-recommends', '-y', package], check=True)
     key = Path('/usr/share/keyrings/180-hitters-archive-keyring.gpg')
@@ -128,6 +131,7 @@ else:
     assert b'Installer Test' in request('/api/players')
     subprocess.run(['sudo', 'apt-get', 'remove', '-y', 'dartsapp'], check=True)
     assert not source.exists() and not key.exists(), 'Uninstall must not leave an unusable package source'
+    assert Path('/usr/bin/180-hitters-installer').is_file(), 'Recovery must remain available after removing the app'
     subprocess.run(['sudo', 'test', '-f', '/var/lib/dartsapp/match-players.json'], check=True)
     assert subprocess.run(['systemctl', 'is-active', '--quiet', 'dartsapp']).returncode != 0
 print('Installer, server, upgrade, retained data and uninstall verified.')
