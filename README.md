@@ -27,7 +27,7 @@ Ubuntu App Center may label a downloaded `.deb` **Potentially unsafe / Unknown p
 
 Game boards, player cards and dart inputs update in place after each dart. Measured board sizes, keyboard focus and touch controls remain stable while new scores arrive. The same rendering path is used on Android, the legacy tablet and NUC/desktop browsers.
 
-Every end screen offers **Opnieuw spelen** (Play again) at the top, beside **TERUG**. Choose the starting player to replay the same game with the same players, teams, symbols, BOT levels and rules. Scores and visit history reset; the previous result remains in **Mijn partijen**. Four in a Row generates a new grid and Sea Battle places new fleets. Online replays retain the lane and participant connections and send the selected starter and fresh board to every player.
+Every end screen offers **Opnieuw spelen** (Play again) at the top, beside **TERUG**. Choose the starting player to replay the same game with the same players, teams, symbols, BOT levels and rules. Scores and visit history reset. The NUC and modern Android app retain the previous result in **Mijn partijen**; connected tablet controllers use the NUC archive. Four in a Row generates a new grid and Sea Battle places new fleets. Online replays retain the lane and participant connections and send the selected starter and fresh board to every player.
 
 ## Menus
 
