@@ -37,6 +37,9 @@ class Installer(unittest.TestCase):
              patch.object(installer.time, 'sleep'), patch.object(installer, 'emit', side_effect=lambda message, **kw: messages.append(kw)):
             installer.install()
         self.assertEqual(commands[-1][-1], 'dartsapp')
+        self.assertEqual(commands[0], ['apt-get', '--no-list-cleanup', 'update'])
+        self.assertIn('APT::Update::Error-Mode=any', commands[1])
+        self.assertIn('--no-list-cleanup', commands[1])
         self.assertFalse(any('unauthenticated' in str(command) for command in commands))
         self.assertTrue(messages[-1]['complete'])
 

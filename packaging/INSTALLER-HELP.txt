@@ -17,9 +17,26 @@ Bij een oude installatie of een grijze knop Installed in App Center:
 4. Kies 'Installeren / bijwerken / herstellen' en bevestig het Linux-venster.
 De hulp toont voortgang en controleert of de bijgewerkte app echt draait.
 Met Diagnose kopieren kun je een foutmelding delen zonder een foto.
-Potentially unsafe / Unknown publisher is de standaardmelding voor een
-gedownload pakket; Installed betekent dat dit pakket al is geinstalleerd.
+Potentially unsafe / Unknown publisher is een melding voor pakketten
+van buiten Ubuntu. Dat is op zichzelf geen installatiefout. App Center
+kan Installed ook ten onrechte grijs tonen bij een nieuwere versie.
 De herstelhulp omzeilt geen handtekeningcontrole.
+
+APP CENTER MELDT SOMETHING WENT WRONG
+Sluit App Center. Gebruik GDebi uit Ubuntu's eigen softwarebron.
+Open Terminal en voer eenmalig uit:
+  sudo apt update
+  sudo apt install gdebi
+Download daarna opnieuw 180-Hitters-Linux-Installer.deb.
+Klik in Bestanden rechts op de download > Openen met andere toepassing
+> GDebi pakketinstallatie. Kies Installeren of Opnieuw installeren.
+Open vervolgens '180 Hitters installeren en herstellen' in het
+toepassingenmenu en kies 'Installeren / bijwerken / herstellen'.
+Deze route is getest op de eigen Ubuntu 24.04 NUC.
+Staat de herstelhulp al in het toepassingenmenu? Open hem rechtstreeks;
+opnieuw downloaden en openen in App Center is dan niet nodig.
+De herstelhulp vult ook de Ubuntu-pakketlijsten aan, bewaart de lijsten
+van andere softwarebronnen en controleert de actieve appversie.
 
 Rechtstreeks het applicatiepakket installeren:
 1. Download DartsApp-Ubuntu-Debian-amd64.deb.

@@ -43,8 +43,13 @@ with tempfile.TemporaryDirectory(prefix='180-hitters-apt-test-') as temporary:
                                   capture_output=True, text=True, timeout=45, env={**os.environ, 'LC_ALL': 'C'})
 
         work, options = config('valid')
-        result = apt(work, options, 'update')
+        # A scoped refresh must not remove other repositories' package lists.
+        # Recovery needs those lists to resolve Ubuntu/Debian dependencies.
+        other_index = work / 'lists/other.example_dists_stable_main_binary-amd64_Packages'
+        other_index.write_text('Package: distribution-dependency\nVersion: 1.0\nArchitecture: amd64\n\n')
+        result = apt(work, options, '--no-list-cleanup', 'update')
         assert result.returncode == 0, result.stdout + result.stderr
+        assert other_index.exists(), 'Scoped refresh removed another software source index'
         result = apt(work, options, 'download', 'dartsapp')
         assert result.returncode == 0, result.stdout + result.stderr
         package = next((site / 'apt/pool').glob('*.deb'))

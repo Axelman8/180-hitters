@@ -81,9 +81,12 @@ def install():
         raise RuntimeError('Bevestig de installatie via het normale Linux-beheerdersvenster.')
     emit('1/4  Ondertekende 180 Hitters-softwarebron voorbereiden.')
     source = register_source()
-    emit('2/4  Linux controleert de handtekening en de beschikbare versie.')
+    # An older repair run may have removed distribution package lists during
+    # its single-source refresh. Refill them so new dependencies can resolve.
+    emit('2/4  Ubuntu/Debian-pakketlijsten en de ondertekende softwarebron controleren.')
+    checked(['apt-get', '--no-list-cleanup', 'update'])
     checked(['apt-get', '-o', 'Dir::Etc::sourcelist=' + str(source), '-o', 'Dir::Etc::sourceparts=-',
-             '-o', 'APT::Update::Error-Mode=any', 'update'])
+             '-o', 'APT::Update::Error-Mode=any', '--no-list-cleanup', 'update'])
     emit('3/4  180 Hitters installeren of herstellen. Spelers en partijen blijven bewaard.')
     checked(['apt-get', '-y', '--reinstall', 'install', 'dartsapp'], timeout=600)
     version = installed_version()
