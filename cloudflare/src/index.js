@@ -1,5 +1,6 @@
 import {applySonnyTurn} from '../../dist/sonny-games.js';
 import {partyIds,seaPublicMatch,resetSeaFleets,seaCell} from '../../dist/party-rules.js';
+import {newRematch} from '../../dist/rematch.js';
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const MAX_AGE = 8 * 60 * 60 * 1000;
 const FOUR_SYMBOLS = ['○', '×', '△', '□'];
@@ -89,7 +90,7 @@ export default {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(incoming)
       }));
     }
-    const match = url.pathname.match(/^\/rooms\/([A-Z2-9]{6})(\/(join|leave|starter|draft|state|socket|close|reveal))?$/i);
+    const match = url.pathname.match(/^\/rooms\/([A-Z2-9]{6})(\/(join|leave|starter|draft|state|socket|close|reveal|rematch))?$/i);
     if (!match) return response({ error: 'Onbekend verzoek.' }, 404);
     const roomCode = match[1].toUpperCase();
     const id = env.ROOMS.idFromName(roomCode);
@@ -207,6 +208,22 @@ export class DartRoom {
         room.revision++;
         await this.save(room); await this.updateLobby(room); await this.broadcast(room);
         return response(this.public(room, playerRole(room, incoming.key)));
+      }
+      if (request.method === 'POST' && url.pathname === '/rematch') {
+        const incoming = await request.json();
+        // Two players may choose a starter at once. Only the first request can
+        // replace this finished game; keep the lane and its participant keys.
+        return await this.state.blockConcurrencyWhile(async () => {
+          const current = await this.load(), role = current ? playerRole(current, incoming.key) : -1;
+          if (role < 0) return response({ error: 'Partijcode of sleutel is ongeldig.' }, 404);
+          if (incoming.revision !== current.revision) return response({ error: 'De partij is intussen gewijzigd. Open de actuele partij.' }, 409);
+          if (current.match.state.phase !== 'won' || !current.keys.every(Boolean)) return response({ error: 'Rond eerst de partij af met alle spelers aanwezig.' }, 409);
+          current.match = { state: newRematch(current.match.state, incoming.starter), undo: [] };
+          current.starter = incoming.starter; current.started = true;
+          current.draft = null; current.seaReveals = {}; current.revision++;
+          await this.save(current); await this.updateLobby(current); await this.broadcast(current);
+          return response(this.public(current, role));
+        });
       }
       if (request.method === 'POST' && url.pathname === '/reveal') {
         const incoming = await request.json(), role = playerRole(room, incoming.key), state = room.match.state;

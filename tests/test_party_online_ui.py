@@ -41,6 +41,20 @@ with tempfile.TemporaryDirectory() as temp:
             if game=='shanghai':
                 for i in [0,1,2]:guest.locator('.party-controls .sonny-multipliers button').nth(i).click()
                 for view in pages:expect(view.locator('#result-dialog')).to_be_visible(timeout=8000)
+                previous=data(guest)['match']['state']
+                guest.locator('#result-rematch').click()
+                guest.locator('.rematch-starter[data-starter="0"]').click()
+                for view in pages:
+                    expect(view.locator('#rematch-dialog')).to_be_hidden(timeout=10000)
+                    expect(view.locator('#result-dialog')).to_be_hidden(timeout=10000)
+                    expect(view.locator('#online-starter')).to_be_hidden(timeout=6000)
+                    expect(view.locator('.party-player.active strong')).to_have_text('Axel')
+                    fresh=data(view)['match']['state'];assert fresh['startedAt']!=previous['startedAt'] and fresh['history']==[] and fresh['phase']=='playing'
+                    assert view.request.get(f'http://127.0.0.1:{8890+pages.index(view)}/api/online/local').json()['code']==code
+                    assert any(item['startedAt']==previous['startedAt'] for item in view.request.get(f'http://127.0.0.1:{8890+pages.index(view)}/api/matches').json()['matches'])
+                for i in [0,1,2]:host.locator('.party-controls .sonny-multipliers button').nth(i).click()
+                for view in pages:expect(view.locator('#result-dialog')).to_be_visible(timeout=8000)
+                assert data(host)['match']['state']['winner']==0
             elif game=='golf':
                 for dart in range(3):
                     guest.locator('.party-controls .sonny-multipliers button').nth(1).click()

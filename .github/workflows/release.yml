@@ -55,6 +55,8 @@ jobs:
           node tests/party-games.mjs
           node tests/game-moments.mjs
           node tests/game-feedback.mjs
+          node tests/rematch.mjs
+          node cloudflare/test/rematch.mjs
           python3 tests/test_camera_bull_choice.py
           python3 tests/test_camera_calibration.py
           python3 tests/test_camera_activation.py

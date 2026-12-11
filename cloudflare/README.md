@@ -20,6 +20,12 @@ The production endpoint is:
 The Android app, tablet interface and NUC client use the same endpoint. A lane
 expires automatically eight hours after its last activity.
 
+After a game finishes, any participant can select **Opnieuw spelen** and choose
+the starting player. The server creates a fresh game with the same settings,
+keeps the lane code and participant keys, and broadcasts the new state. A
+revision check serializes simultaneous requests; opponents' new Sea Battle
+fleets remain private. Existing clients must update for the replay controls.
+
 ## Club access
 
 Online play uses a small private club registry in a SQLite Durable Object. A

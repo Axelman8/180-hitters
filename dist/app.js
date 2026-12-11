@@ -9,7 +9,9 @@ import {cameraControls} from './autoscoring.js';
 import {applyCameraEvent} from './autoscoring-rules.js';
 import './match-transfer.js';
 import './desktop-update.js';
-import {onlineSessionForNewMatch,leaveOnlineForNewMatch,prepareOnlineDart} from './online.js';
+import {onlineSessionForNewMatch,leaveOnlineForNewMatch,prepareOnlineDart,replayOnlineMatch} from './online.js';
+import {newRematch} from './rematch.js';
+import {rematchPrompt} from './rematch-dialog.js';
 import {renderLives,renderLivesSummary} from './ten-lives.js';
 import {matchSummary,renderLegTable} from './match-summary.js';
 import {renderGameReport} from './game-reports.js';
@@ -187,7 +189,7 @@ document.addEventListener('prepare-phone-transfer',async()=>{
 });
 for(const type of ['click','submit','keydown'])document.addEventListener(type,e=>{
  if(e.target.closest('.dialog-back'))return;
- if(e.target.closest('#camera-calibration-open,#camera-calibration-dialog,#appearance-open,#appearance-dialog,#camera-game-controls,#new-match-dialog,#nuc-recovery'))return;
+ if(e.target.closest('#camera-calibration-open,#camera-calibration-dialog,#appearance-open,#appearance-dialog,#camera-game-controls,#new-match-dialog,#rematch-dialog,#nuc-recovery'))return;
  if((!ready||busy)&&!e.target.closest('#result-later, .result-local-continue, .lives-summary-share, .game-report-share, #matches-dialog,#matches-report-dialog,#archive-report-dialog, #connection-health, #connection-health-dialog, #mouse-control-open, #mouse-control-dialog, #team-manager-dialog, #team-manager, #edit-match, #tablet-mode-overlay, #desktop-update-action, #desktop-update-dialog, #transfer-dialog, #take-control, #header-menu, #layout-open, #layout-dialog, #toggle-toolbar, #mobile-dock, #fullscreen, #open-kiosk, #network-open, #network-dialog, #players-list, #players-dialog, #android-app-action, #android-update-action, #android-download-dialog, .wizard-video-link, #game-video-dialog, #online-video-dialog, #club-open, #club-dialog, #online-host-open, #online-new-open, #online-join-open, #online-leave-open, #online-invitations-open, #online-club-invite-dialog, #online-invitations-dialog, #online-dialog, #online-starter')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
 function message(text=''){$('message').textContent=text;}
@@ -652,7 +654,7 @@ $('history-latest').onclick=()=>goForward(true);
 for(const b of document.querySelectorAll('[data-darts]'))b.onclick=()=>{$('finish-dialog').close();commit(totalTurn(Number(entry),{darts:Number(b.dataset.darts)}));};
 $('finish-cancel').onclick=()=>$('finish-dialog').close();
 function showResult(){
- if($('appearance-dialog')?.open||$('header-menu')?.open||$('new-match-dialog')?.open||$('matches-dialog')?.open||$('matches-report-dialog')?.open)return;
+ if($('appearance-dialog')?.open||$('header-menu')?.open||$('new-match-dialog')?.open||$('rematch-dialog')?.open||$('matches-dialog')?.open||$('matches-report-dialog')?.open)return;
  showWinner(state);
  $('continue').classList.remove('result-local-continue');
  $('result-dialog').querySelector('#lives-summary')?.remove();
@@ -700,6 +702,23 @@ $('continue').onclick=async()=>{$('result-dialog').close();if(state.phase==='won
 $('result-undo').onclick=()=>{$('result-dialog').close();$('undo').click();};
 $('result-later').onclick=()=>{resultDismissedOffline=!ready;$('result-dialog').close();if(resultDismissedOffline)message('Het legvenster opent opnieuw zodra de verbinding met de NUC terug is.');};
 $('finish-match').onclick=async()=>{state={...state,phase:'won',winner:null};if(!await persist())return;$('result-dialog').close();showSetup();};
+const replayPrompt=rematchPrompt({current:()=>state,back:()=>{if(state&&state.phase!=='playing')showResult();},start:async(previous,starter)=>{
+ if(busy)throw Error('Wacht tot de partij is opgeslagen en probeer opnieuw.');
+ if(!canControl()&&!await takeControl())throw Error('Bediening overnemen is niet gelukt. Herstel de verbinding en probeer opnieuw.');
+ const response=await fetch('/api/state',{cache:'no-store',signal:AbortSignal.timeout(6000)});
+ if(!response.ok)throw Error('De partij is niet bereikbaar. Herstel de verbinding en probeer opnieuw.');
+ const latest=await response.json();updateControl(latest.control);receive(latest);connection(true,connectedLabel);
+ if(state?.startedAt!==previous.startedAt||state.phase==='playing'||JSON.stringify(state.players.map(p=>p.name))!==JSON.stringify(previous.players.map(p=>p.name)))throw Error('De partij is intussen gewijzigd. Ga terug en controleer de actuele stand.');
+ const online=await replayOnlineMatch(starter,previous.startedAt);
+ if(online){await synchronize();render();return;}
+ const next=newRematch(state,starter);
+ state=next;undo=[];future=[];pendingTurns=[];pendingReason='';editingPending=false;historyNavigation=false;editTurn=null;
+ editingCurrentMatch=false;setupCopy(false);mode=totalAllowed()?preferredMode:'dart';
+ if(!await persist())throw Error('De nieuwe partij is niet bevestigd. Controleer de verbinding en probeer opnieuw.');
+ if(next.game==='fourinarow')try{localStorage.setItem('180hitters.lastFourBoard',JSON.stringify(next.fourBoard));}catch{}
+ resetInput();render();document.querySelector('main').scrollTop=0;window.scrollTo(0,0);
+}});
+$('result-rematch').onclick=()=>{if(!state||state.phase==='playing')return;$('result-dialog').close();replayPrompt.open();};
 const teamMode=()=>$('participant-mode').value==='teams'&&!['training','fourinarow',...sonnyGameIds].includes($('game-type').value);
 function participantNameInputs(){return teamMode()?[...$('names').querySelectorAll('input[data-team-name]')]:[...$('names').children].filter(element=>element.tagName==='LABEL').map(label=>label.querySelector('input'));}
 function starterOptions(){const previous=$('starter').value;$('starter').replaceChildren(...participantNameInputs().map((input,i)=>{const o=document.createElement('option');o.value=i;o.textContent=input.value.trim()||(teamMode()?`Team ${i+1}`:`Speler ${i+1}`);return o;}));$('starter').value=Number(previous)<Number($('count').value)?previous:'0';if(!$('starter').value)$('starter').value='0';}

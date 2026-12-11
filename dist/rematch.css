@@ -1,0 +1,8 @@
+#result-dialog .dialog-navigation{gap:10px;justify-content:space-between;flex-wrap:wrap}
+#result-dialog #result-rematch{width:auto;margin:0;min-height:44px;padding:10px 14px;font-size:14px}
+.rematch-starters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.rematch-starter{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;min-width:0;min-height:88px;padding:16px;text-align:left}
+.rematch-starter strong{font-size:20px;line-height:1.25;overflow-wrap:anywhere;word-break:break-word}
+.rematch-starter span{font-size:14px;color:var(--muted,#b8c9d0)}
+#rematch-status{min-height:1.5em}
+@media(max-width:360px){.rematch-starters{grid-template-columns:1fr}.rematch-starter{min-height:72px}}

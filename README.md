@@ -27,6 +27,8 @@ Ubuntu App Center may label a downloaded `.deb` **Potentially unsafe / Unknown p
 
 Game boards, player cards and dart inputs update in place after each dart. Measured board sizes, keyboard focus and touch controls remain stable while new scores arrive. The same rendering path is used on Android, the legacy tablet and NUC/desktop browsers.
 
+Every end screen offers **Opnieuw spelen** (Play again) at the top, beside **TERUG**. Choose the starting player to replay the same game with the same players, teams, symbols, BOT levels and rules. Scores and visit history reset; the previous result remains in **Mijn partijen**. Four in a Row generates a new grid and Sea Battle places new fleets. Online replays retain the lane and participant connections and send the selected starter and fresh board to every player.
+
 ## Menus
 
 The app starts at its main menu while keeping the current match. The version is centered in the top bar. **TERUG** (Back) is at the top of app menus, dialogs and the match wizard, including long reports. Back restores the immediately preceding menu, including its section and scroll position. Nested dialogs return one level at a time. Android Back follows the same app navigation on modern phones; the legacy tablet uses the same behavior for its on-screen and touch controls. Back returns to the immediately preceding screen or menu section, preserving its scroll position and form state. Nested access screens and Android Bluetooth pickers return one level at a time; Android Back and Escape follow the same navigation where available.

@@ -22,6 +22,10 @@ function enhance(root){
   back.classList.add('dialog-back');back.textContent='TERUG';back.setAttribute('aria-label','TERUG');
   bar.append(back);bars.set(root,bar);
  }
+ if(root.id==='result-dialog'){
+  const replay=root.querySelector('#result-rematch');
+  if(replay&&!bar.contains(replay))bar.append(replay);
+ }
  if(panel.firstElementChild!==bar)panel.prepend(bar);
  navigation.observe(root);
 }
