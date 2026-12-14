@@ -55,6 +55,7 @@ const routes={
  'screen-orientation':['nuc','display','Zet het NUC-scherm horizontaal of verticaal.'],
  'venue-open':['nuc','system','Naam en presentatie van de locatie op de NUC.'],
  'camera-game-controls':['nuc','camera','Zet cameradetectie aan, herstart deze of schakel haar uit.'],
+ 'camera-calibration-nuc':['nuc','camera','Kalibreer op dit NUC-scherm, controleer proefworpen en hervat je partij. Een mobiel is niet nodig.'],
  'camera-setup-open':['nuc','camera','Open AutoDarts op de NUC om je account, bord en camera’s in te stellen.'],
  'camera-test':['nuc','camera','Controleer de camera’s van je dartbord.'],
  'fullscreen':['app','display','Toon 180 Hitters over het volledige scherm.'],
@@ -171,7 +172,15 @@ function collect(){
  const candidates=[...actions.children],install=$('android-app-action');if(install&&!menu.contains(install))candidates.push(install);
  for(const node of new Set(candidates)){
   if(!node.matches('button,a,#camera-game-controls'))continue;
-  if(node.id==='camera-game-controls'&&android){node.classList.add('header-camera-controls');menuToggle.before(node);continue;}
+  if(node.id==='camera-game-controls'&&(android||localNuc)){
+   node.classList.add('header-camera-controls');
+   if(localNuc){
+    document.body.classList.add('nuc-camera-header');
+    let toolbar=$('nuc-header-actions');if(!toolbar){toolbar=document.createElement('div');toolbar.id='nuc-header-actions';document.querySelector('header').append(toolbar);}
+    toolbar.append(node,menuToggle);
+   }else menuToggle.before(node);
+   continue;
+  }
   const [group,section,description]=routes[node.id]||['app','display','Extra weergaveopties voor 180 Hitters.'];
   const card=document.createElement('div');card.className='navigation-action';const hint=document.createElement('p');hint.textContent=description;card.append(node,hint);sections[group][section].append(card);
  }

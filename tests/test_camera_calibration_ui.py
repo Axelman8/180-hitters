@@ -120,7 +120,7 @@ with tempfile.TemporaryDirectory() as tmp:
    if not ASSETS:
     saved=get()['match']
     nuc=browser.new_page(viewport={'width':1920,'height':1080});nuc.goto(URL)
-    nuc.locator('.navigation-category[data-menu="nuc"]').click();nuc.locator('#camera-calibration-open').click()
+    nuc.locator('.navigation-category[data-menu="nuc"]').click();nuc.locator('#camera-calibration-nuc').click()
     expect(nuc.locator('#camera-calibration-current')).to_contain_text('3 camera');expect(nuc.locator('#camera-calibration-start')).to_be_disabled()
     assert get()['match']==saved and Detector.calibrations==1
     # Exercise the local-mode entry directly, without pretending this desktop

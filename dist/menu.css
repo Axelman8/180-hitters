@@ -98,4 +98,7 @@ html body>header #toggle-toolbar{grid-area:menu;justify-self:end;margin:0!import
 html body>header #camera-game-controls.header-camera-controls{grid-area:cameras;justify-self:end;justify-content:center;flex-wrap:wrap;min-width:0;gap:4px;margin:0!important}
 html.android-shell body.header-camera-active>header{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:'mode cameras menu' 'version version version';min-height:80px!important;gap:4px 6px;padding:6px 10px}
 html.android-shell body.header-camera-active>header #app-version{height:18px;font-size:11px}
+#nuc-header-actions{grid-area:menu;display:flex;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+#nuc-header-actions #toggle-toolbar{flex:none}
+@media(max-width:850px){html body.nuc-camera-header>header{grid-template-columns:44px minmax(0,1fr);grid-template-areas:'mode menu' 'version version'}html body.nuc-camera-header>header #app-version{font-size:12px}html body.nuc-camera-header>header .brand{font-size:0;letter-spacing:0}html body.nuc-camera-header>header .brand img{width:36px;height:36px}}
 @media(max-width:600px){html body>header .brand{font-size:0;letter-spacing:0}html body>header .brand img{width:36px;height:36px}html body>header #app-version{font-size:12px}}
