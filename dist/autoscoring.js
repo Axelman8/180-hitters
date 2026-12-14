@@ -73,7 +73,7 @@ export function cameraControls(consume){
   }catch{unreachable=true;if(latest)paint(latest);if(latest?.available){note.hidden=false;note.textContent='Camera: verbinding controleren…';}}
   finally{running=false;}
  }
- calibrationUI=calibrationControls({container:quick,bind,getStatus:()=>unreachable&&latest?{...latest,connected:false}:latest,cameraOn,changing:()=>changing||starting()||calibrating(),onStatus:paint,resume:()=>action(true),restart:()=>action(true,true),timeout:requestTimeout});
+ calibrationUI=calibrationControls({container:quick,bind,getStatus:()=>unreachable&&latest?{...latest,connected:false}:latest,cameraOn,changing:()=>changing||starting()||calibrating(),onStatus:paint,pause:()=>action(false),resume:()=>action(true),restart:()=>action(true,true),timeout:requestTimeout});
  if(!window.DartsAndroid&&['127.0.0.1','localhost','::1','[::1]'].includes(location.hostname)){
   const localCalibration=document.createElement('button');localCalibration.id='camera-calibration-nuc';localCalibration.type='button';localCalibration.textContent='Camera’s kalibreren op deze NUC';
   bind(localCalibration,()=>void calibrationUI.open());document.getElementById('top-actions').append(localCalibration);

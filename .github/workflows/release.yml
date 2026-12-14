@@ -25,7 +25,10 @@ jobs:
           python -m playwright install --with-deps chromium
           npm ci --prefix cloudflare
       - name: Test invitations between two independent NUC browsers
-        run: python tests/test_nuc_invitations.py
+        run: |
+          python tests/test_nuc_invitations.py
+          python tests/test_native_calibration_ui.py
+          python tests/test_native_calibration_ui.py --command-refused
 
   windows-installer:
     runs-on: windows-latest

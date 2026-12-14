@@ -1,6 +1,6 @@
 import {canControl,takeControl} from './controller.js';
 
-export function calibrationControls({container,bind,getStatus,cameraOn,changing,onStatus,resume,restart,timeout}){
+export function calibrationControls({container,bind,getStatus,cameraOn,changing,onStatus,pause,resume,restart,timeout}){
  const open=document.createElement('button');open.id='camera-calibration-open';open.type='button';open.textContent='Kalibreren';open.setAttribute('aria-label','Camera’s kalibreren');open.disabled=true;
  container.append(open);
  const style=document.createElement('link');style.rel='stylesheet';style.href='camera-calibration.css';document.head.append(style);
@@ -15,6 +15,7 @@ export function calibrationControls({container,bind,getStatus,cameraOn,changing,
  <label class="camera-calibration-check"><input id="camera-calibration-empty" type="checkbox"> Het bord is leeg en de bordverlichting staat aan.</label>
  <button id="camera-calibration-start" class="primary wide" type="button" disabled>Automatisch kalibreren</button></section>
  <p id="camera-calibration-status" role="status" aria-live="polite"></p>
+ <section id="camera-calibration-native" class="app-settings-card" hidden><h3>Kalibreren via AutoDarts</h3><p>AutoDarts weigert de rechtstreekse kalibratietoegang. Gebruik hieronder de eigen AutoDarts-interface op deze NUC. Bevestig hierboven eerst dat het bord leeg is. De camera-invoer van 180 Hitters wordt gepauzeerd.</p><button id="camera-calibration-native-open" class="primary wide" type="button" disabled>AutoDarts-kalibratie openen</button><div id="camera-calibration-native-finish" hidden><p>Kalibreer in AutoDarts en controleer daar drie proefworpen. Ga daarna terug en haal de darts uit het bord.</p><label class="camera-calibration-check"><input id="camera-calibration-native-verified" type="checkbox"> De proefworpen kloppen en het bord is leeg.</label><button id="camera-calibration-native-resume" class="primary wide" type="button" disabled>Camera-invoer hervatten</button></div></section>
  <section id="camera-calibration-test" class="app-settings-card" hidden><h3>2. Proefworpen controleren</h3><p>Wacht tot AutoDarts klaar is. Gooi daarna drie bekende getallen en vergelijk ze met de metingen hieronder. Proefworpen tellen niet mee voor je partij.</p>
  <div id="camera-calibration-darts" aria-label="Gedetecteerde proefworpen"></div><p id="camera-calibration-test-status" role="status"></p>
  <label class="camera-calibration-check"><input id="camera-calibration-verified" type="checkbox"> Ik heb de proefworpen gecontroleerd; de metingen kloppen.</label>
@@ -22,9 +23,12 @@ export function calibrationControls({container,bind,getStatus,cameraOn,changing,
  <p>Je partij en spelers blijven bewaard. Na het starten van de kalibratie blijft de score-invoer bij sluiten uit totdat je zelf Camera aan kiest. De USB- en frequentie-instellingen blijven zoals ze zijn ingesteld.</p>
  <button id="camera-calibration-close" class="wide" type="button">Sluiten</button>`;
  document.body.append(dialog);
+ const nativeDialog=document.createElement('dialog');nativeDialog.id='camera-native-dialog';nativeDialog.className='app-dialog';nativeDialog.setAttribute('aria-labelledby','camera-native-title');nativeDialog.innerHTML='<h2 id="camera-native-title">Kalibreren in AutoDarts</h2><p>Gebruik Kalibreren / Calibrate in AutoDarts. Controleer daarna drie proefworpen. De score-invoer van 180 Hitters blijft uit totdat je teruggaat en die zelf hervat.</p><iframe title="AutoDarts op deze NUC" id="camera-native-frame"></iframe><button type="button" id="camera-native-close">Terug naar 180 Hitters</button>';document.body.append(nativeDialog);
+ const nativeFrame=nativeDialog.querySelector('iframe');nativeDialog.querySelector('button').onclick=()=>nativeDialog.close();nativeDialog.addEventListener('close',()=>nativeFrame.removeAttribute('src'));
  const q=id=>dialog.querySelector('#camera-calibration-'+id);
  q('local-help').hidden=!!window.DartsAndroid;
- let busy=false,supported=false,stage=null,lastStage='',errorText='';
+ const localNuc=['127.0.0.1','localhost','::1'].includes(location.hostname)&&!window.DartsAndroid;
+ let busy=false,supported=false,stage=null,lastStage='',errorText='',nativeUsed=false;
  async function request(path,options={}){
   const response=await fetch(path,{...options,cache:'no-store',signal:AbortSignal.timeout(timeout)});
   if(response.status===404)throw Error('Werk eerst de NUC bij om vanuit de app te kunnen kalibreren.');
@@ -36,11 +40,15 @@ export function calibrationControls({container,bind,getStatus,cameraOn,changing,
   open.disabled=busy||changing()||!cameraOn();
   open.title=cameraOn()?'Bordkalibratie en proefworpen controleren':'Zet eerst de camera aan om te kalibreren';
   q('restart').disabled=busy||changing()||!cameraOn();
-  q('power').hidden=cameraOn()||running||stage?.stage==='testing';
+  q('power').hidden=cameraOn()||running||stage?.stage==='testing'||nativeUsed;
   q('power').disabled=busy||changing();
   if(lastStage!==stage?.stage){if(stage?.stage==='testing'){q('verified').checked=false;q('empty').checked=false;}lastStage=stage?.stage;}
   q('start').disabled=busy||running||!supported||!cameraOn()||!q('empty').checked;
   q('empty').disabled=busy||running;
+  q('native').hidden=!localNuc||!(/HTTP(?:\s+Error)?\s*(401|403)/i.test(errorText||stage?.message||''))&&!nativeUsed;
+  q('native-open').disabled=busy||running||changing()||!q('empty').checked;
+  q('native-finish').hidden=!nativeUsed;
+  q('native-resume').disabled=busy||running||!q('native-verified').checked||!getStatus()?.connected;
   q('test').hidden=stage?.stage!=='testing';
   q('resume').disabled=busy||running||!q('verified').checked||stage?.calibrated===false||!!stage?.testError||!stage?.running||!getStatus()?.connected;
   if(stage){q('status').textContent=errorText||stage.message;q('current').textContent=!stage.running?'AutoDarts staat uit. Zet de camera eerst aan; de bestaande kalibratie blijft bewaard.':stage.calibrated===true?`Opgeslagen bordkalibratie${stage.cameras?' · '+stage.cameras+' camera’s':''}`:stage.calibrated===false?'AutoDarts meldt dat het bord nog niet is gekalibreerd.':'Bordkalibratie nog niet bevestigd.';}else if(errorText)q('status').textContent=errorText;
@@ -68,6 +76,25 @@ export function calibrationControls({container,bind,getStatus,cameraOn,changing,
  });
  bind(q('restart'),async()=>{if(q('restart').disabled)return;busy=true;update();try{await restart();}finally{busy=false;update();}});
  bind(q('close'),()=>dialog.close());
+ bind(q('native-open'),async()=>{
+  if(q('native-open').disabled||!localNuc)return;busy=true;update();
+  try{
+   if(!canControl()&&!await takeControl())throw Error('Neem eerst de NUC-bediening over.');
+   const current=await request('/api/state');
+   if(current.draft?.hits?.length||current.draft?.entry||getStatus()?.pending)throw Error('Verwerk eerst de huidige worp voordat je kalibreert.');
+   await pause();
+   if(getStatus()?.enabled!==false)throw Error('Camera-invoer is nog niet gepauzeerd. Probeer opnieuw.');
+   nativeUsed=true;q('empty').checked=false;q('native-verified').checked=false;nativeFrame.src='http://127.0.0.1:3180/';nativeDialog.showModal();
+  }catch(error){errorText=error.message;}
+  finally{busy=false;update();}
+ });
+ q('native-verified').onchange=()=>update();
+ bind(q('native-resume'),async()=>{
+  if(q('native-resume').disabled)return;busy=true;update();
+  try{await resume();if(getStatus()?.enabled)dialog.close();else throw Error('Camera-invoer is nog uit. Controleer de NUC-verbinding.');}
+  catch(error){errorText=error.message;}
+  finally{busy=false;update();}
+ });
  q('empty').onchange=()=>update();q('verified').onchange=()=>update();
  bind(q('start'),async()=>{
   if(q('start').disabled)return;busy=true;errorText='';update();
