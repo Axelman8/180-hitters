@@ -63,6 +63,11 @@ with tempfile.TemporaryDirectory() as temp:
    expect(page.locator('#camera-native-dialog')).to_be_visible()
    assert not cam()['enabled'] and get()['match']==saved
    frame=page.frame_locator('#camera-native-frame');frame.locator('#calibrate').click()
+   for width,height in [(1920,1080),(1280,720),(1024,600),(1080,1920)]:
+    page.set_viewport_size({'width':width,'height':height})
+    page.frame(url='http://127.0.0.1:3180/').wait_for_function('innerWidth>=960&&innerHeight>=640')
+    page.wait_for_function("()=>{const b=document.querySelector('#camera-native-frame').getBoundingClientRect();return b.x>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1}")
+    box=page.locator('#camera-native-frame').bounding_box();assert box and box['x']>=0 and box['x']+box['width']<=width+1 and box['y']+box['height']<=height+1,box
    expect(frame.locator('#status')).to_have_text('Calibration OK')
    assert Board.native_calibrations==1 and Board.refused_calibrations==int(COMMAND_REFUSED)
    frame.locator('#test').click();wait(lambda:len(Board.value['throws'])==3)

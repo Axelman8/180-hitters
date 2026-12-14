@@ -23,8 +23,11 @@ export function calibrationControls({container,bind,getStatus,cameraOn,changing,
  <p>Je partij en spelers blijven bewaard. Na het starten van de kalibratie blijft de score-invoer bij sluiten uit totdat je zelf Camera aan kiest. De USB- en frequentie-instellingen blijven zoals ze zijn ingesteld.</p>
  <button id="camera-calibration-close" class="wide" type="button">Sluiten</button>`;
  document.body.append(dialog);
- const nativeDialog=document.createElement('dialog');nativeDialog.id='camera-native-dialog';nativeDialog.className='app-dialog';nativeDialog.setAttribute('aria-labelledby','camera-native-title');nativeDialog.innerHTML='<h2 id="camera-native-title">Kalibreren in AutoDarts</h2><p>Gebruik Kalibreren / Calibrate in AutoDarts. Controleer daarna drie proefworpen. De score-invoer van 180 Hitters blijft uit totdat je teruggaat en die zelf hervat.</p><iframe title="AutoDarts op deze NUC" id="camera-native-frame"></iframe><button type="button" id="camera-native-close">Terug naar 180 Hitters</button>';document.body.append(nativeDialog);
+ const nativeDialog=document.createElement('dialog');nativeDialog.id='camera-native-dialog';nativeDialog.className='app-dialog';nativeDialog.setAttribute('aria-labelledby','camera-native-title');nativeDialog.innerHTML='<h2 id="camera-native-title">Kalibreren in AutoDarts</h2><p>Meld je in AutoDarts aan als daarom wordt gevraagd. Gebruik Kalibreren / Calibrate en controleer daarna drie proefworpen. De score-invoer van 180 Hitters blijft uit totdat je teruggaat en die zelf hervat.</p><div id="camera-native-viewport"><iframe title="AutoDarts op deze NUC" id="camera-native-frame"></iframe></div><button type="button" id="camera-native-close">Terug naar 180 Hitters</button>';document.body.append(nativeDialog);
  const nativeFrame=nativeDialog.querySelector('iframe');nativeDialog.querySelector('button').onclick=()=>nativeDialog.close();nativeDialog.addEventListener('close',()=>nativeFrame.removeAttribute('src'));
+ const nativeViewport=nativeDialog.querySelector('#camera-native-viewport');
+ function fitNative(){const {width,height}=nativeViewport.getBoundingClientRect();if(!nativeDialog.open||width<=0||height<=0)return;const scale=Math.min(1,width/960,height/640);Object.assign(nativeFrame.style,{width:width/scale+'px',height:height/scale+'px',transform:`scale(${scale})`});}
+ if(window.ResizeObserver)new ResizeObserver(fitNative).observe(nativeViewport);else window.addEventListener('resize',fitNative);
  const q=id=>dialog.querySelector('#camera-calibration-'+id);
  q('local-help').hidden=!!window.DartsAndroid;
  const localNuc=['127.0.0.1','localhost','::1'].includes(location.hostname)&&!window.DartsAndroid;
@@ -84,7 +87,7 @@ export function calibrationControls({container,bind,getStatus,cameraOn,changing,
    if(current.draft?.hits?.length||current.draft?.entry||getStatus()?.pending)throw Error('Verwerk eerst de huidige worp voordat je kalibreert.');
    await pause();
    if(getStatus()?.enabled!==false)throw Error('Camera-invoer is nog niet gepauzeerd. Probeer opnieuw.');
-   nativeUsed=true;q('empty').checked=false;q('native-verified').checked=false;nativeFrame.src='http://127.0.0.1:3180/';nativeDialog.showModal();
+   nativeUsed=true;q('empty').checked=false;q('native-verified').checked=false;nativeDialog.showModal();fitNative();nativeFrame.src='http://127.0.0.1:3180/';
   }catch(error){errorText=error.message;}
   finally{busy=false;update();}
  });

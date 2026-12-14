@@ -5,4 +5,5 @@
 #camera-native-dialog{width:calc(100vw - 24px);max-width:1600px;height:calc(100vh - 24px);height:calc(100dvh - 24px);max-height:calc(100vh - 24px);box-sizing:border-box}
 #camera-native-dialog[open]{display:flex;flex-direction:column;gap:8px}
 #camera-native-dialog .dialog-navigation,#camera-native-dialog h2,#camera-native-dialog p{flex:0 0 auto;margin:0}
-#camera-native-frame{flex:1 1 0;min-height:180px;width:100%;border:1px solid var(--line);border-radius:10px;background:#101820}
+#camera-native-viewport{flex:1 1 0;min-height:100px;position:relative;overflow:hidden;border-radius:10px;background:#101820}
+#camera-native-frame{position:absolute;left:0;top:0;transform-origin:top left;border:0;background:#101820}
