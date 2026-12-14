@@ -55,7 +55,7 @@ with tempfile.TemporaryDirectory() as temp:
     expect(page.locator('#camera-calibration-native')).to_be_hidden()
     page.locator('#camera-calibration-empty').check();page.locator('#camera-calibration-start').click()
     expect(page.locator('#camera-calibration-status')).to_contain_text('weigert de kalibratieopdracht')
-   else:expect(page.locator('#camera-calibration-current')).to_contain_text('HTTP 403')
+   else:expect(page.locator('#camera-calibration-status')).to_contain_text('HTTP 403')
    expect(page.locator('#camera-calibration-native')).to_be_visible()
    expect(page.locator('#camera-calibration-start')).to_be_disabled()
    if not COMMAND_REFUSED:expect(page.locator('#camera-calibration-native-open')).to_be_disabled()
