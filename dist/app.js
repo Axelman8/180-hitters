@@ -119,7 +119,7 @@ function receive(data){
  if(!data.match?.historyNavigation)celebrateScore(confirmed,data.match);
  revision=data.revision;confirmed=data.match;sharedDraft=null;
  restore(data.match);cache();
- for(const d of document.querySelectorAll('dialog[open]'))if(!d.classList.contains('app-dialog')&&!['new-match-dialog','connection-health-dialog','matches-dialog','matches-report-dialog','header-menu','autoscoring-dialog','players-dialog','network-dialog','layout-dialog','transfer-dialog','desktop-update-dialog'].includes(d.id))d.close();
+ for(const d of document.querySelectorAll('dialog[open]'))if(!d.classList.contains('app-dialog')&&!d.classList.contains('online-dialog')&&!['new-match-dialog','connection-health-dialog','matches-dialog','matches-report-dialog','header-menu','autoscoring-dialog','players-dialog','network-dialog','layout-dialog','transfer-dialog','desktop-update-dialog'].includes(d.id))d.close();
  resetInput();restoreTurnInput();render();
  document.dispatchEvent(new Event('match-synchronized'));
 }
@@ -190,7 +190,7 @@ document.addEventListener('prepare-phone-transfer',async()=>{
 for(const type of ['click','submit','keydown'])document.addEventListener(type,e=>{
  if(e.target.closest('.dialog-back'))return;
  if(e.target.closest('#camera-calibration-open,#camera-calibration-dialog,#appearance-open,#appearance-dialog,#camera-game-controls,#new-match-dialog,#rematch-dialog,#nuc-recovery'))return;
- if((!ready||busy)&&!e.target.closest('#result-later, .result-local-continue, .lives-summary-share, .game-report-share, #matches-dialog,#matches-report-dialog,#archive-report-dialog, #connection-health, #connection-health-dialog, #mouse-control-open, #mouse-control-dialog, #team-manager-dialog, #team-manager, #edit-match, #tablet-mode-overlay, #desktop-update-action, #desktop-update-dialog, #transfer-dialog, #take-control, #header-menu, #layout-open, #layout-dialog, #toggle-toolbar, #mobile-dock, #fullscreen, #open-kiosk, #network-open, #network-dialog, #players-list, #players-dialog, #android-app-action, #android-update-action, #android-download-dialog, .wizard-video-link, #game-video-dialog, #online-video-dialog, #club-open, #club-dialog, #online-host-open, #online-new-open, #online-join-open, #online-leave-open, #online-invitations-open, #online-club-invite-dialog, #online-invitations-dialog, #online-dialog, #online-starter')){e.preventDefault();e.stopImmediatePropagation();}
+ if((!ready||busy)&&!e.target.closest('#result-later, .result-local-continue, .lives-summary-share, .game-report-share, #matches-dialog,#matches-report-dialog,#archive-report-dialog, #connection-health, #connection-health-dialog, #mouse-control-open, #mouse-control-dialog, #team-manager-dialog, #team-manager, #edit-match, #tablet-mode-overlay, #desktop-update-action, #desktop-update-dialog, #transfer-dialog, #take-control, #header-menu, #layout-open, #layout-dialog, #toggle-toolbar, #mobile-dock, #fullscreen, #open-kiosk, #network-open, #network-dialog, #players-list, #players-dialog, #android-app-action, #android-update-action, #android-download-dialog, .wizard-video-link, #game-video-dialog, #online-video-dialog, #club-open, #club-dialog, #online-host-open, #online-new-open, #online-join-open, #online-leave-open, #online-invitations-open,#online-invite-notice, #online-club-invite-dialog, #online-invitations-dialog, #online-dialog, #online-starter')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
 function message(text=''){$('message').textContent=text;}
 function button(text,handler){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=handler;return b;}
@@ -654,7 +654,7 @@ $('history-latest').onclick=()=>goForward(true);
 for(const b of document.querySelectorAll('[data-darts]'))b.onclick=()=>{$('finish-dialog').close();commit(totalTurn(Number(entry),{darts:Number(b.dataset.darts)}));};
 $('finish-cancel').onclick=()=>$('finish-dialog').close();
 function showResult(){
- if($('appearance-dialog')?.open||$('header-menu')?.open||$('new-match-dialog')?.open||$('rematch-dialog')?.open||$('camera-calibration-dialog')?.open||$('matches-dialog')?.open||$('matches-report-dialog')?.open)return;
+ if(document.querySelector('.online-dialog[open]')||$('appearance-dialog')?.open||$('header-menu')?.open||$('new-match-dialog')?.open||$('rematch-dialog')?.open||$('camera-calibration-dialog')?.open||$('matches-dialog')?.open||$('matches-report-dialog')?.open)return;
  showWinner(state);
  $('continue').classList.remove('result-local-continue');
  $('result-dialog').querySelector('#lives-summary')?.remove();

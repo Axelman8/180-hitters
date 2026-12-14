@@ -175,6 +175,8 @@ Under **NUC & verbinding > Locatie & presentatie**, configure the venue name, ci
 
 Private dart lanes support two to four human participants. Create or join a lane, invite a club member or share an invitation, and choose the starting player after participants arrive. Individual darts, turns and results synchronize. Hosts can clear a lane for a new game; participants can leave and return to game selection.
 
+Incoming invitations appear as an accessible dialog above open menus and settings, including on NUC displays without Android notifications. Open **Online darten > Uitnodigingen van online vrienden** to check the inbox even when it is empty. The visible app checks every ten seconds and immediately after reconnecting, returning to the app or refreshing account access. Match updates preserve open online forms; once all participants arrive, the lane opens its starting-player choice. Each NUC/browser needs its own approved online access. The release checks invitation delivery, joining and live scoring with two independent NUC browsers and an isolated Cloudflare registry.
+
 Club access uses a club code, an access request and administrator approval for the device. Android notifications require user permission. See [the Cloudflare service documentation](cloudflare/README.md) for hosting and access configuration. Other game modes currently use local/shared-NUC play rather than online multiplayer.
 
 ## Updates and recovery

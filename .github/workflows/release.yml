@@ -9,6 +9,24 @@ permissions:
   contents: write
 
 jobs:
+  nuc-online-invitations:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install isolated browser and relay test dependencies
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          npm ci --prefix cloudflare
+      - name: Test invitations between two independent NUC browsers
+        run: python tests/test_nuc_invitations.py
+
   windows-installer:
     runs-on: windows-latest
     steps:
@@ -36,7 +54,7 @@ jobs:
           path: installer-output/DartsApp-Setup-Windows-x64.exe
 
   release:
-    needs: windows-installer
+    needs: [windows-installer, nuc-online-invitations]
     runs-on: ubuntu-latest
     steps:
       - name: Check out source

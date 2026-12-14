@@ -18,6 +18,9 @@ with tempfile.TemporaryDirectory() as tmp:
                 page.route('**/club/invitations',lambda route:route.fulfill(json={'invitations':[]},headers={'Access-Control-Allow-Origin':'*'}))
                 page.route('**/lobby',lambda route:route.fulfill(json={'rooms':[]},headers={'Access-Control-Allow-Origin':'*'}))
                 page.goto('http://127.0.0.1:8788/?android=1')
+                def overview():
+                    if not page.locator('#header-menu').is_visible():page.locator('#toggle-toolbar').click()
+                    if page.locator('#navigation-back').is_visible():page.locator('#navigation-back').click()
                 expect(page.locator('#header-menu')).to_be_visible()
                 expect(page.locator('#navigation-categories button:visible strong')).to_have_text(['Spelen','Online darten','Spelers & teams','NUC & verbinding','App-instellingen'])
                 assert page.locator('#header-menu details').count()==0
@@ -48,7 +51,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 expect(page.locator('#players-dialog')).to_be_visible()
                 assert page.locator('dialog[open]').count()==1
                 page.locator('#players-close').click()
-                page.locator('#toggle-toolbar').click();page.locator('#navigation-categories [data-menu="online"]').click()
+                overview();page.locator('#navigation-categories [data-menu="online"]').click()
                 page.locator('#online-join-open').click()
                 expect(page.locator('#online-dialog')).to_be_visible()
                 assert page.locator('dialog[open]').count()==1
@@ -56,12 +59,12 @@ with tempfile.TemporaryDirectory() as tmp:
                 # Offline users can still navigate and close the menu.
                 page.route('**/api/state',lambda route:route.abort())
                 page.wait_for_timeout(1500)
-                page.locator('#toggle-toolbar').click();page.locator('#navigation-categories [data-menu="app"]').click()
+                overview();page.locator('#navigation-categories [data-menu="app"]').click()
                 page.locator('#navigation-back').click();page.keyboard.press('Escape')
                 expect(page.locator('#header-menu')).not_to_be_visible()
                 assert not errors,errors
                 if width==393:
-                    page.locator('#toggle-toolbar').click();page.screenshot(path=str(root/'.tools/navigation-overview.png'))
+                    overview();page.screenshot(path=str(root/'.tools/navigation-overview.png'))
                     page.locator('#navigation-categories [data-menu="nuc"]').click();page.screenshot(path=str(root/'.tools/navigation-nuc.png'))
                 page.close()
             browser.close()
