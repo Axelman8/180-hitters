@@ -61,6 +61,7 @@ class AutoDartsBridge:
         self.resume_blocker = lambda: ''
         self.calibration = {'stage': 'idle', 'message': 'Nog geen kalibratie gestart vanuit de app.'}
         self.calibration_geometry = None
+        self.calibration_source = ''
         self.calibration_checked = 0
         self.startup = {'stage': 'idle', 'message': ''}
 
@@ -93,12 +94,44 @@ class AutoDartsBridge:
     def read_calibration(self):
         with self.lock:
             self.calibration_checked = time.monotonic()
-        geometry = json.loads(self.fetch('config/calibration/geometry'))
-        if not isinstance(geometry, dict):
-            raise ValueError('AutoDarts geeft geen geldige bordkalibratie terug.')
+        geometry, source = self._read_calibration_geometry()
         with self.lock:
             self.calibration_geometry = geometry
+            self.calibration_source = source
             return self.calibration_status()
+
+    def _runtime_calibration(self):
+        """Use the local runtime status, without exporting its config/account."""
+        try:
+            value = json.loads(self.fetch('system'))
+        except HTTPError as error:
+            if error.code in (401, 403):
+                raise ValueError('AutoDarts weigert de lokale kalibratiestatus (HTTP '
+                                 + str(error.code) + '). Open AutoDarts op de NUC en controleer de lokale toegang.') from error
+            raise
+        geometry = value.get('calibration') if isinstance(value, dict) else None
+        if (not isinstance(geometry, dict) or type(geometry.get('calibrated')) is not bool
+                or type(geometry.get('numCams')) is not int or not 0 <= geometry['numCams'] <= 16
+                or not isinstance(geometry.get('cams'), list)
+                or len(geometry['cams']) != geometry['numCams']):
+            raise ValueError('AutoDarts geeft geen ondersteunde kalibratiestatus terug via de lokale runtime-interface.')
+        return geometry
+
+    def _read_calibration_geometry(self):
+        if self.calibration_source == 'runtime':
+            return self._runtime_calibration(), 'runtime'
+        try:
+            geometry = json.loads(self.fetch('config/calibration/geometry'))
+        except HTTPError as error:
+            if error.code not in (403, 404, 405):
+                raise
+            # Some installations refuse the settings read while exposing the
+            # calibration through /api/system, which Desktop also uses. No
+            # credentials, origin overrides or access-control changes are used.
+            return self._runtime_calibration(), 'runtime'
+        if not isinstance(geometry, dict):
+            raise ValueError('AutoDarts geeft geen geldige bordkalibratie terug.')
+        return geometry, 'settings'
 
     def start_calibration(self, persist=lambda: None):
         """Called with the match lock held; score input stays off until requested.
@@ -137,13 +170,28 @@ class AutoDartsBridge:
             folder.mkdir(parents=True, exist_ok=True, mode=0o700)
             job = folder / self.calibration['job']
             job.mkdir(mode=0o700)
-            for endpoint in ['geometry', 'ellipses']:
-                try: data = self.fetch('config/calibration/' + endpoint)
+            geometry, source = self._read_calibration_geometry()
+            snapshots = {'geometry.json': geometry}
+            omitted = []
+            if source == 'settings':
+                try:
+                    snapshots['ellipses.json'] = json.loads(self.fetch('config/calibration/ellipses'))
                 except HTTPError as error:
-                    if error.code != 404: raise
-                    data = b'null'
-                json.loads(data)
-                (job / (endpoint + '.json')).write_bytes(data)
+                    if error.code == 404:
+                        snapshots['ellipses.json'] = None
+                    elif error.code == 403:
+                        # Save only the permitted runtime calibration snapshot;
+                        # do not pretend the refused settings were backed up.
+                        snapshots['runtime-calibration.json'] = self._runtime_calibration()
+                        omitted.append('settings/ellipses')
+                    else:
+                        raise
+            else:
+                omitted.append('settings/ellipses')
+            for name, value in snapshots.items():
+                (job / name).write_text(json.dumps(value), encoding='utf-8')
+            (job / 'snapshot.json').write_text(json.dumps({'source': source, 'files': list(snapshots),
+                                                          'unavailable': omitted}), encoding='utf-8')
             with self.lock:
                 self.calibration.update(stage='calibrating', message='AutoDarts kalibreert het bord. Houd het bord leeg.')
             for attempt in range(12):
@@ -153,19 +201,23 @@ class AutoDartsBridge:
                         response.read(100_000)
                     break
                 except HTTPError as error:
+                    if error.code in (401, 403):
+                        raise ValueError('AutoDarts weigert de kalibratieopdracht (HTTP ' + str(error.code)
+                                         + '). Kalibreer rechtstreeks in AutoDarts op de NUC en controleer de lokale toegang.') from error
                     if error.code not in (400,409,425,503) or attempt == 11: raise
                     time.sleep(1)
             # Accepted does not mean independently verified accuracy. Require
             # human test throws and an explicit resume with an empty board.
             deadline = time.monotonic()+60
             while True:
-                geometry = json.loads(self.fetch('config/calibration/geometry'))
+                geometry, source = self._read_calibration_geometry()
                 if isinstance(geometry, dict) and geometry.get('calibrated') is True: break
                 if time.monotonic() >= deadline:
                     raise ValueError('AutoDarts bevestigt nog geen geldige bordkalibratie. Controleer het camerabeeld op de NUC.')
                 time.sleep(1)
             with self.lock:
                 self.calibration_geometry = geometry
+                self.calibration_source = source
                 self.calibration.update(stage='testing', message='Kalibratieverzoek uitgevoerd. Wacht tot AutoDarts klaar is en controleer drie proefworpen. Deze tellen niet mee voor je partij.')
         except Exception as error:
             with self.lock:

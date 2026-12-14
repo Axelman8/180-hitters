@@ -2,6 +2,7 @@
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 import json,sys,tempfile,threading,time,unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from autodarts_bridge import AutoDartsBridge,dart
 
@@ -13,6 +14,11 @@ class Detector(BaseHTTPRequestHandler):
  def log_message(self,*args):pass
  def do_GET(self):
   if self.failure=='backup' and self.path.endswith('/ellipses'):self.send_error(500);return
+  if self.failure in ('settings403','both403') and '/config/calibration/' in self.path:self.send_error(403);return
+  if self.failure=='ellipses403' and self.path.endswith('/ellipses'):self.send_error(403);return
+  if self.failure=='both403' and self.path=='/api/system':self.send_error(403);return
+  if self.path=='/api/system':
+   self.send_response(200);self.end_headers();self.wfile.write(json.dumps({'calibration':{'calibrated':True,'numCams':3,'cams':[{}, {}, {}]},'config':{'accountSecret':'must-not-be-exported'}}).encode());return
   value=self.value if self.path=='/api/state' else {'calibrated':bool(self.value['running']),'numCams':3 if self.value['running'] else 0,'cams':[]} if self.path.endswith('/geometry') else {'0':{},'1':{},'2':{}}
   self.send_response(200);self.end_headers();self.wfile.write(json.dumps(value).encode())
  def do_PUT(self):
@@ -21,7 +27,7 @@ class Detector(BaseHTTPRequestHandler):
  def do_POST(self):
   Detector.posts.append((self.path,self.headers.get('Content-Type'),self.rfile.read(int(self.headers.get('Content-Length','0')))))
   self.release.wait(3)
-  if self.failure=='post':self.send_error(500);return
+  if self.failure in ('post','post403'):self.send_error(403 if self.failure=='post403' else 500);return
   if self.transient and len(self.posts)==1:self.send_error(400);return
   self.send_response(204);self.end_headers()
 
@@ -96,5 +102,47 @@ class CalibrationTest(unittest.TestCase):
   self.wait('testing');self.assertEqual(Detector.starts,1);self.assertEqual(len(Detector.posts),1);self.assertFalse(self.bridge.enabled)
   folder=next((Path(self.temp.name)/'camera-calibration-backups').iterdir())
   self.assertEqual(json.loads((folder/'geometry.json').read_text())['numCams'],3,'Back up the loaded saved calibration, not the stopped detector runtime')
+ def test_settings_read_403_uses_runtime_status_and_calibrates(self):
+  Detector.failure='settings403'
+  status=self.bridge.read_calibration();self.assertTrue(status['calibrated']);self.assertEqual(status['cameras'],3)
+  with self.bridge.lock:self.bridge.start_calibration()
+  self.wait('testing');self.assertEqual(len(Detector.posts),1);self.assertFalse(self.bridge.enabled)
+  folder=next((Path(self.temp.name)/'camera-calibration-backups').iterdir())
+  manifest=json.loads((folder/'snapshot.json').read_text());self.assertEqual(manifest['source'],'runtime')
+  self.assertEqual(manifest['unavailable'],['settings/ellipses']);self.assertFalse((folder/'ellipses.json').exists())
+  self.assertNotIn('must-not-be-exported',''.join(p.read_text() for p in folder.iterdir()))
+  self.assertEqual(json.loads((folder/'geometry.json').read_text())['numCams'],3)
+ def test_refused_runtime_status_does_not_attempt_calibration(self):
+  Detector.failure='both403'
+  with self.assertRaisesRegex(ValueError,'weigert de lokale kalibratiestatus'):self.bridge.read_calibration()
+  with self.bridge.lock:self.bridge.start_calibration()
+  self.wait('error');self.assertFalse(Detector.posts);self.assertFalse(self.bridge.enabled)
+ def test_missing_or_malformed_runtime_status_never_confirms_calibration(self):
+  Detector.failure='settings403';fetch=self.bridge.fetch
+  for value in [{}, {'calibration':{'calibrated':'true','numCams':3,'cams':[{}, {}, {}]}},
+                {'calibration':{'calibrated':True,'numCams':3,'cams':[]}}]:
+   def response(endpoint,*args):return json.dumps(value).encode() if endpoint=='system' else fetch(endpoint,*args)
+   with self.subTest(value=value),patch.object(self.bridge,'fetch',response):
+    with self.assertRaisesRegex(ValueError,'geen ondersteunde kalibratiestatus'):self.bridge.read_calibration()
+  with patch.object(self.bridge,'fetch',response):
+   with self.bridge.lock:self.bridge.start_calibration()
+   self.wait('error');self.assertFalse(Detector.posts);self.assertFalse(self.bridge.enabled)
+ def test_runtime_uncalibrated_board_is_not_reported_as_calibrated(self):
+  Detector.failure='settings403';fetch=self.bridge.fetch
+  def response(endpoint,*args):
+   return json.dumps({'calibration':{'calibrated':False,'numCams':3,'cams':[{}, {}, {}]}}).encode() if endpoint=='system' else fetch(endpoint,*args)
+  with patch.object(self.bridge,'fetch',response):
+   status=self.bridge.read_calibration();self.assertIs(status['calibrated'],False);self.assertEqual(status['cameras'],3)
+  self.assertFalse(Detector.posts)
+ def test_ellipse_settings_refused_saves_annotated_runtime_snapshot(self):
+  Detector.failure='ellipses403'
+  with self.bridge.lock:self.bridge.start_calibration()
+  self.wait('testing');folder=next((Path(self.temp.name)/'camera-calibration-backups').iterdir())
+  self.assertTrue((folder/'runtime-calibration.json').exists());self.assertFalse((folder/'ellipses.json').exists())
+ def test_refused_calibration_command_is_not_retried_or_reported_as_success(self):
+  Detector.failure='post403'
+  with self.bridge.lock:self.bridge.start_calibration()
+  self.wait('error');self.assertEqual(len(Detector.posts),1)
+  self.assertIn('weigert de kalibratieopdracht',self.bridge.calibration['message']);self.assertFalse(self.bridge.enabled)
 
 if __name__=='__main__':unittest.main()

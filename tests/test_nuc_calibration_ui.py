@@ -7,10 +7,14 @@ from playwright.sync_api import sync_playwright,expect
 from test_camera_calibration import native
 
 ROOT=Path(__file__).resolve().parents[1];BASE='http://127.0.0.1:8887'
+RUNTIME_ONLY='--runtime-status' in sys.argv
 class Detector(BaseHTTPRequestHandler):
  value=native([]);calibrations=0;starts=0
  def log_message(self,*args):pass
  def do_GET(self):
+  if RUNTIME_ONLY and '/config/calibration/' in self.path:self.send_error(403);return
+  if self.path=='/api/system':
+   self.send_response(200);self.end_headers();self.wfile.write(json.dumps({'calibration':{'calibrated':True,'numCams':3,'cams':[{}, {}, {}]}}).encode());return
   value=self.value if self.path=='/api/state' else {'calibrated':True,'numCams':3,'cams':[]} if self.path.endswith('/geometry') else {'0':{},'1':{},'2':{}}
   self.send_response(200);self.end_headers();self.wfile.write(json.dumps(value).encode())
  def do_POST(self):
@@ -78,5 +82,5 @@ with tempfile.TemporaryDirectory() as temp:
    assert get()['match']==saved and not cam()['armed']
    Detector.value=native([]);wait(lambda:cam()['calibration']['detectorStatus']=='Throw');assert get()['match']==saved and not cam()['armed']
    assert not errors,errors;browser.close()
-   print('PASS NUC-only calibration: no phone, no game required, local camera start, empty-board consent, preserved match, reopen test stage, unscored test darts, explicit resume and six header sizes')
+   print('PASS NUC-only calibration: no phone, no game required, local camera start, empty-board consent, preserved match, reopen test stage, unscored test darts, explicit resume and six header sizes', 'with settings HTTP403 and runtime status' if RUNTIME_ONLY else 'with settings status')
  finally:server.terminate();server.wait();mock.shutdown();mock.server_close()
