@@ -21,9 +21,10 @@ class Updater(unittest.TestCase):
    elif change=='beta':value['track']='beta'
    else:value['platforms']={}
    with self.subTest(change=change),self.assertRaises(ValueError):worker.latest_release(value,'headless','amd64')
- def scenario(self,current='2.1.1',check_only=False,fail=False):
+ def scenario(self,current='2.1.1',check_only=False,fail=False,fresh=False):
   temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);home=Path(temp.name)
-  bundle=home/'.local/share/autodarts';bundle.mkdir(parents=True);(bundle/'autodarts').write_text('OLD BINARY')
+  bundle=home/'.local/share/autodarts'
+  if not fresh:bundle.mkdir(parents=True);(bundle/'autodarts').write_text('OLD BINARY')
   config=home/'.config/autodarts';config.mkdir(parents=True);(config/'calibration.json').write_text('original calibration');(config/'config.toml').write_text('private-account-fixture')
   status=home/'status.json';status.write_text('{}');downloads=[];commands=[];services=[]
   def download(url,target):downloads.append(url);target.write_text(json.dumps(manifest()) if url.endswith('.json') else '#!/bin/bash\n')
@@ -31,21 +32,24 @@ class Updater(unittest.TestCase):
    commands.append(command)
    if command[0]=='bash':
     self.assertEqual(command[-3:],['--headless','--version','3.0.1'])
-    (bundle/'autodarts').write_text('NEW BINARY')
+    bundle.mkdir(parents=True,exist_ok=True);(bundle/'autodarts').write_text('NEW BINARY')
     if fail:(config/'calibration.json').write_text('bad migration');raise RuntimeError('fixture installation failure')
    return SimpleNamespace(stdout='not-found',returncode=0)
-  def service(action,check=True):services.append(action);return SimpleNamespace(returncode=0)
+  def service(action,check=True):services.append(action);return SimpleNamespace(returncode=int(fresh and action=='is-active'))
   identities=[('headless',current,bundle),('headless','3.0.1',bundle)]
   class Response:
    def __enter__(self):return self
    def __exit__(self,*args):pass
-   def read(self):return b'{"running":true,"throws":[]}'
+   def read(self):return b'{}' if fresh else b'{"running":true,"throws":[]}'
   with patch.object(worker.os,'geteuid',return_value=1000),patch.object(worker.Path,'home',return_value=home), \
        patch.object(worker.platform,'machine',return_value='x86_64'),patch.object(worker,'download',side_effect=download), \
        patch.object(worker,'identify',side_effect=identities),patch.object(worker.subprocess,'run',side_effect=execute), \
-       patch.object(worker,'user_service',side_effect=service),patch.object(worker,'urlopen',return_value=Response()):
+       patch.object(worker,'user_service',side_effect=service),patch.object(worker,'urlopen',return_value=Response()), \
+       patch.object(worker.time,'monotonic',side_effect=[0,50] if fresh else [0]):
    if fail:
     with self.assertRaises(RuntimeError):worker.perform(status)
+   elif fresh:
+    with self.assertRaises(ValueError):worker.perform(status)
    else:worker.perform(status,check_only=check_only)
   return json.loads(status.read_text()),bundle,config,commands,services,downloads
  def test_current_version_never_downloads_installer_or_stops_service(self):
@@ -68,6 +72,11 @@ class Updater(unittest.TestCase):
   self.assertEqual(services[-1],'start')
  def test_root_is_refused_before_any_changes(self):
   with patch.object(worker.os,'geteuid',return_value=0),self.assertRaisesRegex(RuntimeError,'aangemelde'):worker.perform()
+ def test_failed_first_install_removes_its_new_service(self):
+  value,bundle,config,_,services,_=self.scenario(current='',fresh=True)
+  self.assertEqual(value['state'],'error');self.assertTrue(value['recovered'])
+  self.assertFalse(bundle.exists());self.assertFalse((bundle.parents[2]/'.config/systemd/user/autodarts.service').exists())
+  self.assertIn('disable',services);self.assertNotIn('enable',services)
 
 @unittest.skipUnless(os.name=='posix','Linux privilege broker')
 class Broker(unittest.TestCase):

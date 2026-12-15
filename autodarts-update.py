@@ -103,7 +103,7 @@ def perform(status=STATUS, check_only=False):
     work.mkdir(parents=True, exist_ok=True, mode=0o700);work.chmod(0o700)
     with (work / 'update.lock').open('w') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        info = {}; backup = None; target = None; was_running = False; attempted = False
+        info = {}; backup = None; target = None; was_running = False; attempted = False; created_unit = None
         def state(stage, message, **extra):
             write_status(status, state=stage, busy=stage in BUSY, message=message, **info, **extra)
         try:
@@ -155,8 +155,8 @@ def perform(status=STATUS, check_only=False):
                         unit.parent.mkdir(parents=True, exist_ok=True)
                         unit.write_text('[Unit]\nDescription=AutoDarts board\n[Service]\nExecStart=' + str(home / '.local/bin/autodarts') + ' run\nRestart=on-failure\n[Install]\nWantedBy=default.target\n')
                         subprocess.run(['systemctl','--user','daemon-reload'],check=True,timeout=10,capture_output=True)
-                        user_service('enable');was_running=True
-                    if was_running:
+                        created_unit=unit
+                    if was_running or created_unit:
                         user_service('start')
                         deadline=time.monotonic()+40
                         while True:
@@ -166,6 +166,7 @@ def perform(status=STATUS, check_only=False):
                             except (OSError,ValueError):pass
                             if time.monotonic()>deadline:raise ValueError('AutoDarts antwoordt niet met een ondersteunde camerastatus.')
                             time.sleep(1)
+                    if created_unit:user_service('enable')
                 info['installedVersion']=latest;info['updateAvailable']=False
                 state('updated', f'AutoDarts {latest} is geïnstalleerd. Controleer AutoDarts en zet daarna Camera aan in 180 Hitters.', backupAvailable=True)
         except Exception as error:
@@ -177,6 +178,9 @@ def perform(status=STATUS, check_only=False):
                     restore_tree(backup/'program',target,backup/'failed-program')
                     config=home/'.config/autodarts'
                     restore_tree(backup/'config',config,backup/'failed-config')
+                    if created_unit:
+                        user_service('disable',check=False);created_unit.unlink()
+                        subprocess.run(['systemctl','--user','daemon-reload'],check=True,timeout=10,capture_output=True)
                     if was_running:user_service('start')
                     recovered=True
                 except Exception:pass
