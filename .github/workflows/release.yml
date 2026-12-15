@@ -132,6 +132,7 @@ jobs:
           mkdir -p dist/downloads release-payload linux-package windows-package
           cp camera-calibrate-gui.py dist/camera-calibrate-gui.py
           cp system-control.py dist/system-control.py
+          cp autodarts-update.py dist/autodarts-update.py
           cp packaging/camera-setup.py dist/camera-setup.py
           cp android/app/build/outputs/apk/release/app-release.apk dist/downloads/180-Hitters.apk
           sha256sum dist/downloads/180-Hitters.apk > 180-Hitters.apk.sha256

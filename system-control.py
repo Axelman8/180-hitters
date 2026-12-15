@@ -149,7 +149,11 @@ def autodarts_updater(check_only=False, status_only=False):
         if running:value['busy']=True
         elif value.get('busy'):value.update(state='error',busy=False,message='De AutoDarts-updater is onderbroken. Controleer en probeer opnieuw.')
         return {'available':True,**value}
-    scripts=[Path('/usr/lib/dartsapp/autodarts-update.py'),Path(account.pw_dir)/'.local/share/oche-darts/autodarts-update.py']
+    # Older 180 Hitters updaters copy all web assets but only a fixed set of
+    # root-level helpers. Keep the new action usable on the very first update.
+    scripts=[Path('/usr/lib/dartsapp/autodarts-update.py'),Path('/usr/lib/dartsapp/dist/autodarts-update.py'),
+             Path(account.pw_dir)/'.local/share/oche-darts/autodarts-update.py',
+             Path(account.pw_dir)/'.local/share/oche-darts/dist/autodarts-update.py']
     script=next((path for path in scripts if path.is_file()),None)
     if script is None:raise RuntimeError('Werk eerst 180 Hitters op de NUC bij om AutoDarts te kunnen bijwerken.')
     with AUTODARTS_LOCK.open('w') as lock:
