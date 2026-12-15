@@ -1,3 +1,4 @@
+import './autodarts-update.js';
 import './mouse-control.js';
 import './mobile-diagnostics.js';
 import './matches.js';
@@ -57,6 +58,7 @@ const routes={
  'camera-game-controls':['nuc','camera','Zet cameradetectie aan, herstart deze of schakel haar uit.'],
  'camera-calibration-nuc':['nuc','camera','Kalibreer op dit NUC-scherm, controleer proefworpen en hervat je partij. Een mobiel is niet nodig.'],
  'camera-setup-open':['nuc','camera','Open AutoDarts op de NUC om je account, bord en camera’s in te stellen.'],
+ 'autodarts-updater-open':['nuc','camera','Controleer en installeer de offici?le AutoDarts-versie op de NUC.'],
  'camera-test':['nuc','camera','Controleer de camera’s van je dartbord.'],
  'fullscreen':['app','display','Toon 180 Hitters over het volledige scherm.'],
  'layout-open':['app','display','Pas de weergave op dit apparaat aan.'],
@@ -133,6 +135,7 @@ function applyCameraNavigation(connected){
  document.body.classList.toggle('header-camera-active',cameraConnected);
  const controls=$('camera-game-controls');if(controls)hide(controls,!!android&&!cameraConnected);
  if($('camera-setup-open'))hide($('camera-setup-open'),!!android&&!cameraConnected);
+ if($('autodarts-updater-open'))hide($('autodarts-updater-open'),!!android&&!cameraConnected);
  refreshSections();
 }
 async function refreshCameraNavigation(force=false){
@@ -195,6 +198,7 @@ function collect(){
  if(android?.isLocalMode?.()===true)for(const id of ['bluetooth-open','open-kiosk','kiosk-mode-toggle','venue-open'])if($(id))hide($(id),true);
  const cameraControls=$('camera-game-controls');if(cameraControls&&android)hide(cameraControls,!cameraConnected);
  if($('camera-setup-open')&&android)hide($('camera-setup-open'),!cameraConnected);
+ if($('autodarts-updater-open')&&android)hide($('autodarts-updater-open'),!cameraConnected);
  refreshSections();
 }
 collect();new MutationObserver(collect).observe(actions,{childList:true});

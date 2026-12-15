@@ -171,7 +171,7 @@ def healthy_dist(directory):
 def healthy_installation():
     return healthy_dist(ROOT / 'dist') and all((ROOT / name).is_file() for name in (
         'server.py', 'online-relay.py', 'autodarts_bridge.py', 'camera_research.py',
-        'bluetooth-bridge.py', 'nuc-update.py', 'kiosk-control.py', 'camera-calibrate-gui.py'))
+        'bluetooth-bridge.py', 'nuc-update.py', 'kiosk-control.py', 'camera-calibrate-gui.py', 'autodarts-update.py'))
 
 
 def durable_copy(source, target):
@@ -204,7 +204,7 @@ def install(bundle, version):
             # Paths and regular-file types are validated above in both cases.
             options = {'filter': 'data'} if hasattr(tarfile, 'data_filter') else {}
             archive.extractall(extracted, **options)
-        required = ['dist', 'server.py', 'online-relay.py', 'bluetooth-bridge.py', 'nuc-update.py', 'kiosk-control.py', 'camera-calibrate-gui.py']
+        required = ['dist', 'server.py', 'online-relay.py', 'bluetooth-bridge.py', 'nuc-update.py', 'kiosk-control.py', 'camera-calibrate-gui.py', 'autodarts-update.py']
         if any(not (extracted / item).exists() for item in required):
             raise ValueError('NUC-update is niet compleet')
         if not healthy_dist(extracted / 'dist'):
@@ -229,8 +229,8 @@ def install(bundle, version):
         shutil.rmtree(old_dist, ignore_errors=True)
         if (ROOT / 'dist').exists(): (ROOT / 'dist').replace(old_dist)
         next_dist.replace(ROOT / 'dist')
-        for name in ('autodarts_bridge.py', 'camera_research.py', 'server.py', 'online-relay.py', 'bluetooth-bridge.py', 'nuc-update.py', 'kiosk-control.py', 'camera-calibrate-gui.py', 'camera-setup.py'):
-            if name in ('autodarts_bridge.py', 'camera_research.py', 'camera-setup.py') and not (extracted / name).exists(): continue
+        for name in ('autodarts_bridge.py', 'camera_research.py', 'server.py', 'online-relay.py', 'bluetooth-bridge.py', 'nuc-update.py', 'kiosk-control.py', 'camera-calibrate-gui.py', 'camera-setup.py', 'autodarts-update.py'):
+            if name in ('autodarts_bridge.py', 'camera_research.py', 'camera-setup.py', 'autodarts-update.py') and not (extracted / name).exists(): continue
             temporary = ROOT / (name + '.next')
             durable_copy(extracted / name, temporary)
             temporary.replace(ROOT / name)

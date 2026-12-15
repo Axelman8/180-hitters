@@ -210,6 +210,14 @@ def wifi_qr(ssid, password):
     return f'WIFI:T:WPA;S:{escape(ssid)};P:{escape(password)};H:false;;'
 
 
+def system_update_busy():
+    try:
+        value=json.loads(Path('/var/lib/dartsapp/autodarts-update.json').read_text())
+        if value.get('busy') is not True:return False
+        return subprocess.run(['systemctl','is-active','180-hitters-autodarts-update.service'],capture_output=True,text=True,timeout=3).stdout.strip() in ('active','activating')
+    except (OSError,ValueError,TypeError):return False
+
+
 def system_control(action):
     helper = '/usr/local/sbin/darts-system'
     if os.name == 'posix' and not Path(helper).is_file() and Path(__file__).parent == Path('/usr/lib/dartsapp'):
@@ -224,7 +232,7 @@ def system_control(action):
             pass
     if os.name != 'posix' or not Path(helper).is_file():
         raise RuntimeError('NUC-bediening is nog niet geïnstalleerd.')
-    if action not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup'):
+    if action not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'autodarts-check', 'autodarts-update', 'autodarts-status'):
         raise ValueError('Ongeldige NUC-actie.')
     result = subprocess.run(['sudo', '-n', helper, action], capture_output=True, text=True,
                             timeout=15 if action in ('kiosk', 'windowed', 'kiosk-open') else 8)
@@ -711,6 +719,10 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
 
         def do_GET(self):
             route = urlsplit(self.path).path
+            if route == '/api/autodarts/update/status':
+                try:return self.reply(200, system_control('autodarts-status'))
+                except (RuntimeError,OSError,subprocess.SubprocessError) as error:
+                    return self.reply(503, {'available':False,'error':str(error)})
             if route == '/api/autoscoring':
                 with lock:
                     return self.reply(200, camera.status())
@@ -881,7 +893,7 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                 if not 0 <= length <= 256: return self.reply(413, {'error':'Verzoek te groot'})
                 self.rfile.read(length)
                 return self.camera_proxy(self.path.removeprefix('/api/camera'), 'POST')
-            if self.path not in ('/api/bot/claim', '/api/autoscoring', '/api/autoscoring/reset', '/api/autoscoring/calibrate', '/api/autoscoring/apply', '/api/match-transfer', '/api/match-restore', '/api/match/discard', '/api/matches/delete', '/api/matches/resume', '/api/controller', '/api/setup', '/api/display', '/api/display/orientation', '/api/venue', '/api/state', '/api/draft', '/api/players', '/api/mobile-players', '/api/kiosk/open', '/api/kiosk/mode', '/api/mouse', '/api/network/switch', '/api/network/add', '/api/system/action', '/api/update/check', '/api/online/tunnel', '/api/online/local'):
+            if self.path not in ('/api/autodarts/update', '/api/bot/claim', '/api/autoscoring', '/api/autoscoring/reset', '/api/autoscoring/calibrate', '/api/autoscoring/apply', '/api/match-transfer', '/api/match-restore', '/api/match/discard', '/api/matches/delete', '/api/matches/resume', '/api/controller', '/api/setup', '/api/display', '/api/display/orientation', '/api/venue', '/api/state', '/api/draft', '/api/players', '/api/mobile-players', '/api/kiosk/open', '/api/kiosk/mode', '/api/mouse', '/api/network/switch', '/api/network/add', '/api/system/action', '/api/update/check', '/api/online/tunnel', '/api/online/local'):
                 return self.reply(404, {'error': 'Onbekend verzoek'})
             origin = self.headers.get('Origin')
             if origin and urlsplit(origin).netloc != self.headers.get('Host'):
@@ -989,6 +1001,29 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                             return self.reply(202, camera.status())
                         except ValueError as error:
                             return self.reply(409, {'error':str(error)})
+                if self.path == '/api/autodarts/update':
+                    with lock:
+                        if not self.may_edit(incoming):return
+                        if incoming.get('mode') not in ('check','install'):raise ValueError()
+                        if incoming['mode']=='install':
+                            if incoming.get('revision') != current['revision']:
+                                return self.reply(409, {'error':'De partij is gewijzigd. Controleer opnieuw.'})
+                            if incoming.get('emptyBoardConfirmed') is not True:
+                                return self.reply(409, {'error':'Bevestig eerst dat het bord leeg is.'})
+                            if camera.calibration['stage'] in ('starting','calibrating','testing') or camera.startup['stage']=='starting':
+                                return self.reply(409, {'error':'Rond eerst de camerastart of kalibratiecontrole af.'})
+                            value=draft['value'] or {}
+                            if value.get('hits') or value.get('entry') or camera.pending or (camera.latest or {}).get('numThrows',0):
+                                return self.reply(409, {'error':'Maak het bord leeg en verwerk eerst de huidige worp.'})
+                        try:
+                            result=system_control('autodarts-check' if incoming['mode']=='check' else 'autodarts-update')
+                            if incoming['mode']=='install':
+                                camera.configure(False,camera.recording,current['revision'])
+                                durable_json(camera_settings, {'recording':camera.recording,'enabled':False})
+                                camera.message='AutoDarts wordt bijgewerkt. Controleer daarna de camera?s en kies Camera aan.'
+                            return self.reply(202,result)
+                        except (RuntimeError,OSError,subprocess.SubprocessError) as error:
+                            return self.reply(503, {'error':str(error)})
                 if self.path == '/api/autoscoring/reset':
                     with lock:
                         if not self.may_edit(incoming): return
@@ -1014,6 +1049,8 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                         enabled, recording = incoming.get('enabled'), incoming.get('recording')
                         if type(enabled) is not bool or type(recording) is not bool: raise ValueError()
                         try:
+                            if enabled and system_update_busy():
+                                return self.reply(409, {'error':'Wacht tot de AutoDarts-updater klaar is.'})
                             if incoming.get('recover') is True:
                                 camera.pause(incoming.get('reason') or 'Camera aan; wacht op een leeg bord.')
                             else:
@@ -1144,6 +1181,8 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                         return self.reply(403, {'error': 'Alleen beschikbaar vanuit de Android-app.'})
                     if not isinstance(incoming, dict) or set(incoming) != {'action'}:
                         return self.reply(400, {'error': 'Ongeldige NUC-actie.'})
+                    if incoming['action'].startswith('autodarts-'):
+                        return self.reply(400, {'error':'Gebruik het menu AutoDarts updater.'})
                     try:
                         return self.reply(202, system_control(incoming['action']))
                     except ValueError as error:

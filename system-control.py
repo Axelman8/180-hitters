@@ -6,6 +6,10 @@ from pathlib import Path
 import pwd
 import subprocess
 import sys
+import stat
+
+AUTODARTS_STATUS = Path('/var/lib/dartsapp/autodarts-update.json')
+AUTODARTS_LOCK = Path('/run/lock/180-hitters-autodarts-update.lock')
 
 
 def active(unit):
@@ -126,10 +130,55 @@ def camera_software(setup=False):
                      stderr=subprocess.DEVNULL, start_new_session=True)
 
 
+def autodarts_updater(check_only=False, status_only=False):
+    import fcntl
+    account, environment = desktop_session(require_display=False)
+    status_path = AUTODARTS_STATUS
+    unit = '180-hitters-autodarts-update.service'
+    running = subprocess.run(['systemctl','is-active',unit],capture_output=True,text=True,timeout=4).stdout.strip() in ('active','activating')
+    if status_only or running:
+        value = {'state':'idle','busy':False,'message':'Controleer of er een nieuwe AutoDarts-versie beschikbaar is.'}
+        try:
+            fd=os.open(status_path,os.O_RDONLY|os.O_NOFOLLOW)
+            with os.fdopen(fd) as handle:
+                if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):raise ValueError()
+                data=json.loads(handle.read(64000))
+            allowed=('state','busy','message','time','installedVersion','latestVersion','mode','updateAvailable','backupAvailable','recovered')
+            value.update({key:data[key] for key in allowed if key in data})
+        except (OSError,ValueError):pass
+        if running:value['busy']=True
+        elif value.get('busy'):value.update(state='error',busy=False,message='De AutoDarts-updater is onderbroken. Controleer en probeer opnieuw.')
+        return {'available':True,**value}
+    scripts=[Path('/usr/lib/dartsapp/autodarts-update.py'),Path(account.pw_dir)/'.local/share/oche-darts/autodarts-update.py']
+    script=next((path for path in scripts if path.is_file()),None)
+    if script is None:raise RuntimeError('Werk eerst 180 Hitters op de NUC bij om AutoDarts te kunnen bijwerken.')
+    with AUTODARTS_LOCK.open('w') as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        status_path.parent.mkdir(parents=True,exist_ok=True)
+        fd=os.open(status_path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o644)
+        try:
+            if not stat.S_ISREG(os.fstat(fd).st_mode):raise RuntimeError('Ongeldig updater-statusbestand.')
+            os.fchown(fd,account.pw_uid,account.pw_gid);os.fchmod(fd,0o644)
+            import time
+            value={'state':'starting','busy':True,'time':int(time.time()),'message':'AutoDarts-updater op de NUC starten...'}
+            data=json.dumps(value).encode();os.pwrite(fd,data,0);os.ftruncate(fd,len(data))
+        finally:os.close(fd)
+        environment['PATH']=str(Path(account.pw_dir)/'.local/bin')+':/usr/local/bin:/usr/bin:/bin'
+        command=['systemd-run','--quiet','--collect','--unit='+unit,'--uid='+account.pw_name,'--gid='+str(account.pw_gid)]
+        command.extend('--setenv='+key+'='+value for key,value in environment.items())
+        command.extend(['/usr/bin/python3',str(script)])
+        if check_only:command.append('--check')
+        subprocess.run(command,check=True,timeout=6,capture_output=True)
+    return {'available':True,**value}
+
+
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'apply-bluetooth-on', 'apply-bluetooth-off', 'apply-wifi-on', 'apply-wifi-off'):
+    if len(sys.argv) != 2 or sys.argv[1] not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'autodarts-check', 'autodarts-update', 'autodarts-status', 'apply-bluetooth-on', 'apply-bluetooth-off', 'apply-wifi-on', 'apply-wifi-off'):
         raise SystemExit('Ongeldige actie')
     action = sys.argv[1]
+    if action in ('autodarts-check','autodarts-update','autodarts-status'):
+        print(json.dumps(autodarts_updater(check_only=action=='autodarts-check',status_only=action=='autodarts-status')))
+        return
     if action in ('camera-start', 'camera-setup'):
         camera_software(setup=action == 'camera-setup')
         print(json.dumps({'message': 'AutoDarts wordt gestart.' if action == 'camera-start' else 'Camera-instellingen geopend.'}))
