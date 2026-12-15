@@ -1020,7 +1020,7 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                             if incoming['mode']=='install':
                                 camera.configure(False,camera.recording,current['revision'])
                                 durable_json(camera_settings, {'recording':camera.recording,'enabled':False})
-                                camera.message='AutoDarts wordt bijgewerkt. Controleer daarna de camera?s en kies Camera aan.'
+                                camera.message="AutoDarts wordt bijgewerkt. Controleer daarna de camera's en kies Camera aan."
                             return self.reply(202,result)
                         except (RuntimeError,OSError,subprocess.SubprocessError) as error:
                             return self.reply(503, {'error':str(error)})

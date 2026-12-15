@@ -2,7 +2,7 @@
 from pathlib import Path
 from unittest.mock import patch
 from types import SimpleNamespace
-import importlib.util,json,os,tempfile,unittest
+import importlib.util,json,os,socket,tempfile,threading,unittest
 
 ROOT=Path(__file__).resolve().parents[1]
 spec=importlib.util.spec_from_file_location('autodarts_updater',ROOT/'autodarts-update.py')
@@ -44,7 +44,7 @@ class Updater(unittest.TestCase):
   with patch.object(worker.os,'geteuid',return_value=1000),patch.object(worker.Path,'home',return_value=home), \
        patch.object(worker.platform,'machine',return_value='x86_64'),patch.object(worker,'download',side_effect=download), \
        patch.object(worker,'identify',side_effect=identities),patch.object(worker.subprocess,'run',side_effect=execute), \
-       patch.object(worker,'user_service',side_effect=service),patch.object(worker,'urlopen',return_value=Response()), \
+       patch.object(worker,'user_service',side_effect=service),patch.object(worker,'wait_local_port'),patch.object(worker,'urlopen',return_value=Response()), \
        patch.object(worker.time,'monotonic',side_effect=[0,50] if fresh else [0]):
    if fail:
     with self.assertRaises(RuntimeError):worker.perform(status)
@@ -77,6 +77,16 @@ class Updater(unittest.TestCase):
   self.assertEqual(value['state'],'error');self.assertTrue(value['recovered'])
   self.assertFalse(bundle.exists());self.assertFalse((bundle.parents[2]/'.config/systemd/user/autodarts.service').exists())
   self.assertIn('disable',services);self.assertNotIn('enable',services)
+ def test_busy_port_rejected_and_released_port_accepted(self):
+  with socket.socket() as listener:
+   listener.bind(('127.0.0.1',0));listener.listen();port=listener.getsockname()[1]
+   with self.assertRaisesRegex(ValueError,'nog bezet'):worker.wait_local_port(port,timeout=0)
+  worker.wait_local_port(port,timeout=0)
+ def test_port_release_is_awaited_before_starting_the_new_board(self):
+  listener=socket.socket();listener.bind(('127.0.0.1',0));listener.listen();port=listener.getsockname()[1]
+  timer=threading.Timer(.05,listener.close);timer.start()
+  try:worker.wait_local_port(port,timeout=3)
+  finally:listener.close();timer.join()
 
 @unittest.skipUnless(os.name=='posix','Linux privilege broker')
 class Broker(unittest.TestCase):
@@ -87,7 +97,7 @@ class Broker(unittest.TestCase):
    home=Path(temp);script=home/'.local/share/oche-darts/autodarts-update.py';script.parent.mkdir(parents=True);script.write_text('# fixture')
    account=SimpleNamespace(pw_name='desktop-player',pw_dir=str(home),pw_uid=os.getuid(),pw_gid=os.getgid())
    status=home/'status.json'
-   with patch.object(broker,'AUTODARTS_STATUS',status),patch.object(broker,'AUTODARTS_LOCK',home/'lock'), \
+   with patch.object(broker,'AUTODARTS_STATUS',status),patch.object(broker,'AUTODARTS_LOCK',home), \
         patch.object(broker,'desktop_session',return_value=(account,{'HOME':str(home)})), \
         patch.object(broker.subprocess,'run',return_value=SimpleNamespace(stdout='inactive',returncode=0)) as run:
     value=broker.autodarts_updater(check_only=True);self.assertTrue(value['busy'])

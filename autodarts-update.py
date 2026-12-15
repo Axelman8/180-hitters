@@ -7,6 +7,7 @@ password, account credentials or caller-supplied commands/URLs are accepted.
 from pathlib import Path
 from urllib.request import urlopen
 import argparse
+import errno
 try:import fcntl
 except ImportError:fcntl=None
 import json
@@ -14,6 +15,7 @@ import os
 import platform
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -72,6 +74,20 @@ def download(url, target):
 def user_service(action, check=True):
     return subprocess.run(['systemctl', '--user', action, 'autodarts.service'],
                           check=check, timeout=25, capture_output=True)
+
+
+def wait_local_port(port=3180, timeout=75):
+    # Older boards leave connections on this port in TIME_WAIT. The new
+    # listener only tries once and can otherwise start with no usable API.
+    deadline=time.monotonic()+timeout
+    while True:
+        with socket.socket() as probe:
+            try:probe.bind(('0.0.0.0',port));return
+            except OSError as error:
+                if error.errno != errno.EADDRINUSE:raise
+        if time.monotonic()>=deadline:
+            raise ValueError('De lokale AutoDarts-poort is nog bezet. Sluit een tweede AutoDarts-instantie en probeer opnieuw.')
+        time.sleep(1)
 
 
 def identify(home):
@@ -141,6 +157,8 @@ def perform(status=STATUS, check_only=False):
                 if mode == 'headless':
                     was_running = user_service('is-active', check=False).returncode == 0
                     user_service('stop', check=was_running)
+                    state('backup', 'Wachten tot de vorige AutoDarts-verbindingen zijn afgesloten...')
+                    wait_local_port()
                 state('installing', f'Officiële AutoDarts {latest} installeren. Laat de NUC aan...')
                 attempted = True
                 with (work / 'installer.log').open('w') as log:

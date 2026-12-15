@@ -9,7 +9,7 @@ import sys
 import stat
 
 AUTODARTS_STATUS = Path('/var/lib/dartsapp/autodarts-update.json')
-AUTODARTS_LOCK = Path('/run/lock/180-hitters-autodarts-update.lock')
+AUTODARTS_LOCK = Path('/var/lib/dartsapp')
 
 
 def active(unit):
@@ -156,7 +156,10 @@ def autodarts_updater(check_only=False, status_only=False):
              Path(account.pw_dir)/'.local/share/oche-darts/dist/autodarts-update.py']
     script=next((path for path in scripts if path.is_file()),None)
     if script is None:raise RuntimeError('Werk eerst 180 Hitters op de NUC bij om AutoDarts te kunnen bijwerken.')
-    with AUTODARTS_LOCK.open('w') as lock:
+    # The packaged server has ProtectSystem=strict. Lock its persistent state
+    # directory without writing outside StateDirectory (including /run/lock).
+    lock=os.open(AUTODARTS_LOCK,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+    try:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         status_path.parent.mkdir(parents=True,exist_ok=True)
         fd=os.open(status_path,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o644)
@@ -173,6 +176,7 @@ def autodarts_updater(check_only=False, status_only=False):
         command.extend(['/usr/bin/python3',str(script)])
         if check_only:command.append('--check')
         subprocess.run(command,check=True,timeout=6,capture_output=True)
+    finally:os.close(lock)
     return {'available':True,**value}
 
 
