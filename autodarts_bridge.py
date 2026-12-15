@@ -37,6 +37,22 @@ def dart(value):
     return {'number': number, 'mult': mult}
 
 
+def calibration_geometry(value):
+    """Detection 3 reports readiness per camera, without a board-level flag."""
+    if not isinstance(value, dict) or 'calibrated' in value:
+        return value
+    count, cameras = value.get('numCams'), value.get('cams')
+    if (type(count) is int and 0 <= count <= 16 and isinstance(cameras, list)
+            and len(cameras) == count and all(isinstance(cam, dict)
+            and type(cam.get('calibrated')) is bool
+            and type(cam.get('calibrating', False)) is bool
+            and type(cam.get('fitFailed', False)) is bool for cam in cameras)):
+        return {**value, 'calibrated': bool(count) and all(cam['calibrated']
+                and not cam.get('calibrating', False) and not cam.get('fitFailed', False)
+                for cam in cameras)}
+    return value
+
+
 class AutoDartsBridge:
     def __init__(self, lock, directory, base='http://127.0.0.1:3180'):
         self.lock, self.directory, self.base = lock, Path(directory), base
@@ -109,7 +125,7 @@ class AutoDartsBridge:
                 raise ValueError('AutoDarts weigert de lokale kalibratiestatus (HTTP '
                                  + str(error.code) + '). Open AutoDarts op de NUC en controleer de lokale toegang.') from error
             raise
-        geometry = value.get('calibration') if isinstance(value, dict) else None
+        geometry = calibration_geometry(value.get('calibration')) if isinstance(value, dict) else None
         if (not isinstance(geometry, dict) or type(geometry.get('calibrated')) is not bool
                 or type(geometry.get('numCams')) is not int or not 0 <= geometry['numCams'] <= 16
                 or not isinstance(geometry.get('cams'), list)
@@ -131,7 +147,7 @@ class AutoDartsBridge:
             return self._runtime_calibration(), 'runtime'
         if not isinstance(geometry, dict):
             raise ValueError('AutoDarts geeft geen geldige bordkalibratie terug.')
-        return geometry, 'settings'
+        return calibration_geometry(geometry), 'settings'
 
     def start_calibration(self, persist=lambda: None):
         """Called with the match lock held; score input stays off until requested.

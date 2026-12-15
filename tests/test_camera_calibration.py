@@ -134,6 +134,35 @@ class CalibrationTest(unittest.TestCase):
   with patch.object(self.bridge,'fetch',response):
    status=self.bridge.read_calibration();self.assertIs(status['calibrated'],False);self.assertEqual(status['cameras'],3)
   self.assertFalse(Detector.posts)
+ def test_detection3_per_camera_readiness_in_settings_and_runtime(self):
+  fetch=self.bridge.fetch
+  geometry={'numCams':3,'cams':[{'calibrated':True,'calibrating':False,'fitFailed':False} for _ in range(3)]}
+  for source in ('settings','runtime'):
+   self.bridge.calibration_source=''
+   Detector.failure='settings403' if source=='runtime' else ''
+   def response(endpoint,*args):
+    if endpoint=='system':return json.dumps({'calibration':geometry,'config':{'accountSecret':'must-not-be-exported'}}).encode()
+    if endpoint=='config/calibration/geometry' and source=='settings':return json.dumps(geometry).encode()
+    return fetch(endpoint,*args)
+   with self.subTest(source=source),patch.object(self.bridge,'fetch',response):
+    status=self.bridge.read_calibration();self.assertIs(status['calibrated'],True);self.assertEqual(status['cameras'],3)
+    self.assertNotIn('must-not-be-exported',json.dumps(status))
+  with patch.object(self.bridge,'fetch',response):
+   with self.bridge.lock:self.bridge.start_calibration()
+   self.wait('testing');self.assertEqual(len(Detector.posts),1);self.assertFalse(self.bridge.enabled)
+ def test_detection3_incomplete_camera_is_not_ready(self):
+  fetch=self.bridge.fetch
+  for change in ({'calibrated':False},{'calibrating':True},{'fitFailed':True}):
+   cameras=[{'calibrated':True} for _ in range(3)];cameras[1].update(change)
+   def response(endpoint,*args):return json.dumps({'numCams':3,'cams':cameras}).encode() if endpoint=='config/calibration/geometry' else fetch(endpoint,*args)
+   with self.subTest(change=change),patch.object(self.bridge,'fetch',response):
+    self.assertIs(self.bridge.read_calibration()['calibrated'],False)
+ def test_detection3_malformed_camera_flags_never_confirm_readiness(self):
+  fetch=self.bridge.fetch;Detector.failure='settings403'
+  for cameras in ([{'calibrated':'true'}]*3,[{'calibrated':True,'fitFailed':'false'}]*3,[{}, {}, {}],[{'calibrated':True}]):
+   def response(endpoint,*args):return json.dumps({'calibration':{'numCams':3,'cams':cameras}}).encode() if endpoint=='system' else fetch(endpoint,*args)
+   with self.subTest(cameras=cameras),patch.object(self.bridge,'fetch',response):
+    with self.assertRaisesRegex(ValueError,'geen ondersteunde kalibratiestatus'):self.bridge.read_calibration()
  def test_ellipse_settings_refused_saves_annotated_runtime_snapshot(self):
   Detector.failure='ellipses403'
   with self.bridge.lock:self.bridge.start_calibration()
