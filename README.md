@@ -2,7 +2,7 @@
 
 Offline darts scoring and training for Android phones, Android tablets, Linux NUC displays and Windows. Developed by [Axelman8](https://github.com/axelman8).
 
-Play independently on your device or control a shared Linux NUC over Bluetooth. Local play needs no account, subscription, internet connection or cameras. Optional AutoDarts camera scoring and private online lanes for **4 in a Row, Killer, Zeeslag Darts, Dartgolf, Shanghai and Vault Cracker** are available. The app interface and narrated tutorial videos are currently in Dutch; repository documentation is in English.
+Play independently on your device or control a shared Linux NUC over Bluetooth. Local play needs no account, subscription, internet connection or cameras. Optional AutoDarts camera scoring and private online lanes for **4 in a Row, Killer, Zeeslag Darts, Dartgolf, Shanghai, Vault Cracker and Last Orders** are available. The app interface and narrated tutorial videos are currently in Dutch; repository documentation is in English.
 
 ## Downloads
 
@@ -45,7 +45,7 @@ Desktop updates read the version from the AppImage's embedded metadata without o
 
 The app starts at its main menu while keeping the current match. The version is centered in the top bar. **TERUG** (Back) is at the top of app menus, dialogs and the match wizard, including long reports. Back restores the immediately preceding menu, including its section and scroll position. Nested dialogs return one level at a time. Android Back follows the same app navigation on modern phones; the legacy tablet uses the same behavior for its on-screen and touch controls. Back returns to the immediately preceding screen or menu section, preserving its scroll position and form state. Nested access screens and Android Bluetooth pickers return one level at a time; Android Back and Escape follow the same navigation where available.
 
-Every human player has a name field and a player-list selector directly inside their player card, including when another player is a BOT. Choose a NUC player, a player saved on the current phone/tablet, or an approved online friend, or type a name for the match. List synchronization preserves typing focus and the on-screen keyboard. This applies to all fifteen games and the selected members of teams.
+Every human player has a name field and a player-list selector directly inside their player card, including when another player is a BOT. Choose a NUC player, a player saved on the current phone/tablet, or an approved online friend, or type a name for the match. List synchronization preserves typing focus and the on-screen keyboard. This applies to all seventeen games and the selected members of teams.
 
 | App menu | Contents |
 | --- | --- |
@@ -95,7 +95,7 @@ Three new games support up to four players, BOT 40/50, camera scoring, saved rep
 - **Dartgolf** offers 9 or 18 holes. Double = 1 stroke, triple = 2, single = 3, other number/miss = 5. Choose best of three or last dart; with last dart, use **Hole afronden** to stop early. Fewest total strokes wins; equal totals are a draw. This is the [best/last-dart golf variant](https://thedarts.app/guides/golf-darts).
 - **Shanghai** offers rounds 1-7 or 1-20. Only the round's target scores. A single, double and triple of that target in one visit wins immediately; otherwise the highest total after all rounds wins. Equal totals are a draw. See [AutoDarts' Shanghai rules](https://docs.autodarts.com/game-modes/party/shanghai/).
 
-The game picker labels the six supported online games **Online mogelijk**, and their settings screen includes **Online dartbaan maken**. That opens lane creation with the chosen game and settings; it does not create or invite anyone automatically. Online play needs internet and approved access. Local play and Bluetooth NUC control remain available without internet.
+The game picker labels the seven supported online games **Online mogelijk**, and their settings screen includes **Online dartbaan maken**. That opens lane creation with the chosen game and settings; it does not create or invite anyone automatically. Online play needs internet and approved access. Local play and Bluetooth NUC control remain available without internet.
 
 ## Vault Cracker
 
@@ -105,19 +105,25 @@ Crack five random codes by scoring each exact total in one visit of up to three 
 
 The default is five minutes, as in [AutoDarts' public announcement](https://www.reddit.com/r/winmauautodarts/comments/1yhqja1/autodarts_party_games_are_here/). Optional three- and ten-minute settings are 180 Hitters additions. These are independently implemented rules and original vector artwork, not a copy of AutoDarts software or assets. Both modes support online lanes for two to four players, per-dart synchronization, a server-controlled clock, existing invitations, reports, image sharing and rematches. All participants need version **1.9.79 or newer**. BOT 40/50 plan exact reachable totals and retain the standard throw accuracy model. The same controls support manual and camera input.
 
-**Last Orders is not included yet.** The supplied announcement establishes the 170–200 ml target, three golden caps and overflow reset to 100 ml, but does not specify bull stealing amounts, the post-cap reset, or all Party/Mayhem events. The full vendor rule text requires an AutoDarts login; a referenced Facebook explanation was not publicly accessible during this implementation. Those missing rules have not been invented or presented as official.
+## Last Orders — 180 Hitters rulebook
+
+Our independently designed Last Orders variant supports two to four players, BOT 40/50, manual input, camera scoring and online lanes. Everyone starts at 0 ml. Reach 170–200 ml to earn a golden cap and reset to 0; overflow above 200 returns the glass to 100. Continue any unused darts. The third cap wins immediately. Outer bull adds 25 ml and steals up to 15 ml; inner bull adds 50 and steals up to 30. The victim is the opponent with the fullest glass, with throwing order breaking ties.
+
+**Classic** has no events. **Party** shares one event for each odd-numbered round; even rounds have none. **Mayhem** selects an event each visit. All fifteen events, including precise bonuses, freezes, swapping, spilling and overflow effects, are defined in the [English rulebook](docs/last-orders-rules.md) and [Dutch player rulebook](docs/nl/last-orders-reglement.md). The full Dutch explanation also opens from the new-match wizard and the golden-cap target button during play.
+
+These are explicitly **180 Hitters rules**, including our own bull amounts, cap reset and events. They are not represented as the official AutoDarts rules. Event selection is stored and replayable, and the online relay verifies each visit from its authoritative state. Every online participant needs **1.9.80 or newer**. The original glass artwork, live volume/cap display, end-of-game report, shared final-board image and rematches use the common app features. A narrated Last Orders video has not been added yet.
 
 ## Killer: a board built for four players
 
 Killer now has a responsive, original SVG dartboard with each player's number in their own colour. Four player cards show names, target numbers, three-hit KILLER progress and three lives. The active player and target are highlighted, and each pending dart previews its effect. On all devices, a compact input band follows the player cards and the board fills the remaining area below. Larger NUC screens show the player cards across the top and the largest board that fits below them. New matches use three hits to become Killer and three lives per player. Singles count once, doubles twice and triples three times. The winning dart ends play immediately. Saved six-letter matches retain their original rules.
 
-When creating an online dart lane, choose **4 in a Row**, **Killer**, **Zeeslag Darts**, **Dartgolf**, **Shanghai** or **Vault Cracker**, with two to four players. Invitations, the public lane list and the agreed starting player work for all six games. Killer synchronizes the initial number selection and each dart, skips eliminated players and shows the winner on every device. All participants need version 1.9.39 or newer to join Killer, 1.9.40 or newer for Zeeslag/Golf/Shanghai, and 1.9.79 or newer for Vault Cracker. Existing 4 in a Row lanes remain compatible.
+When creating an online dart lane, choose **4 in a Row**, **Killer**, **Zeeslag Darts**, **Dartgolf**, **Shanghai**, **Vault Cracker** or **Last Orders**, with two to four players. Invitations, the public lane list and the agreed starting player work for all seven games. Killer synchronizes the initial number selection and each dart, skips eliminated players and shows the winner on every device. All participants need version 1.9.39 or newer to join Killer, 1.9.40 or newer for Zeeslag/Golf/Shanghai, 1.9.79 or newer for Vault Cracker, and 1.9.80 or newer for Last Orders. Existing 4 in a Row lanes remain compatible.
 
 ## All games and tutorial videos
 
-All sixteen games support up to four player seats, including **BOT 40** and **BOT 50**. Games that require opponents need at least two participants; a bot can fill a seat. Supported match games also offer temporary teams with up to five members each.
+All seventeen games support up to four player seats, including **BOT 40** and **BOT 50**. Games that require opponents need at least two participants; a bot can fill a seat. Supported match games also offer temporary teams with up to five members each.
 
-Every game has a written explanation. The fifteen established games also have **Bekijk uitlegvideo** (Watch tutorial) in the new-match wizard; Vault Cracker currently has written instructions only. The video player streams the Dutch narrated MP4 directly from GitHub, without first saving it to Downloads. Streaming needs internet access.
+Every game has a written explanation. The fifteen established games also have **Bekijk uitlegvideo** (Watch tutorial) in the new-match wizard; Vault Cracker and Last Orders currently have written instructions only. The video player streams the Dutch narrated MP4 directly from GitHub, without first saving it to Downloads. Streaming needs internet access.
 
 | Game | Objective | Tutorial MP4 |
 | --- | --- | --- |
@@ -137,6 +143,7 @@ Every game has a written explanation. The fifteen established games also have **
 | Bull / 41 | Alternate bull marks and scoring the part of a visit above 41. | [Bull / 41](https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-Bull-41-uitleg.mp4) |
 | 21 | Move through targets 1 to bull using singles, doubles and triples. | [21](https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-21-uitleg.mp4) |
 | Vault Cracker | Open five exact-total codes together or race with separate active-turn clocks. | Written instructions in the game wizard; video pending. |
+| Last Orders | Earn three golden caps with the 180 Hitters Classic/Party/Mayhem rules. | Full in-app rulebook; video pending. |
 
 The [online darts tutorial](https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-Online-darten-uitleg.mp4) covers dart-lane creation and invitations.
 
@@ -152,7 +159,7 @@ Choose a human, BOT 40 or BOT 50 for each seat. Bots throw separate darts with v
 
 The selected level targets a three-dart average over complete 501 straight-in/double-out legs, including checkouts and busts. Individual matches vary. Each other game uses a strategy suited to its objective.
 
-Bots re-evaluate their plan after each dart. Zeeslag avoids known water and wrecks, ignores eliminated fleets and uses only observed enemy positions; its banner distinguishes a planned search from finishing a damaged cell. Shanghai switches to point scoring when a combination is no longer reachable, last-dart Golf banks useful strokes and Killer uses a single when one hit is enough. See the [strategy review for all fifteen games](docs/bot-strategies.md), including scoring variants and regression checks. Natural misses remain possible on both levels.
+Bots re-evaluate their plan after each dart. Zeeslag avoids known water and wrecks, ignores eliminated fleets and uses only observed enemy positions; its banner distinguishes a planned search from finishing a damaged cell. Shanghai switches to point scoring when a combination is no longer reachable, last-dart Golf banks useful strokes and Killer uses a single when one hit is enough. See the [strategy review for all seventeen games](docs/bot-strategies.md), including scoring variants and regression checks. Natural misses remain possible on both levels.
 
 Comparable choices vary between matches, players and visits. Killer chooses varied unused numbers; Sea Battle varies useful search cells, follows observable ship orientation and prefers fresh exploration over repeating another player's unsuccessful search. Immediate wins, defensive blocks and required training targets retain priority. Single and double bull have distinct physical aiming positions, and single-bull choices in 4 in a Row select a useful corner. Intended targets stay stable during display updates and controller handovers.
 
@@ -237,7 +244,7 @@ sudo calibreer-cameras
 
 The shared UI is HTML/CSS/JavaScript. The local server uses Python's standard library. The modern Android wrapper is Java; the dedicated old tablet uses a legacy browser-compatible bundle. Linux system actions use narrowly scoped helpers.
 
-Start `python3 server.py` (Windows: `python server.py`) and open <http://127.0.0.1:8765>. Rule tests are in `dist/tests/engine.test.js`; browser/integration tests are in `tests/`. Coverage includes all fifteen games, bots, cameras, corrections, responsive layouts, reports, shared control and update recovery. Release validation also tests migration from a user server occupying port 8765.
+Start `python3 server.py` (Windows: `python server.py`) and open <http://127.0.0.1:8765>. Rule tests are in `dist/tests/engine.test.js`; browser/integration tests are in `tests/`. Coverage includes all seventeen games, bots, cameras, corrections, responsive layouts, reports, shared control and update recovery. Release validation also tests migration from a user server occupying port 8765.
 
 Build Android with `build-android.ps1`, or use the signed GitHub release. Signing keys and passwords are excluded from version control. Use the local server on trusted networks: local input ownership coordinates devices and is not public internet authentication. Club approval controls access to the private online service.
 

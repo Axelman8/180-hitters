@@ -1,3 +1,4 @@
+import {ordersEvent} from './last-orders-rules.js';
 import {appendMatchImage,createMatchImageCanvas} from './match-image.js';
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
 const fmt=(value,digits=2)=>Number(value||0).toLocaleString('nl-NL',{minimumFractionDigits:digits,maximumFractionDigits:digits});
@@ -7,7 +8,7 @@ function annotatedTurns(state){
  return state.history.map((turn,historyIndex)=>{let index;if(Number.isInteger(turn.player))index=turn.player;else if(state.game==='bobs27'||state.training121)index=state.players.findIndex(player=>player.name===turn.name);else{const leg=turn.leg||1,visit=visits.get(leg)||0;index=mod(initialStarter+leg-1+visit,count);visits.set(leg,visit+1);}if(index<0)index=mod(initialStarter+(turn.leg||1)-1,count);return {...turn,playerIndex:index,historyIndex};});
 }
 const turnsByPlayer=(state,index)=>annotatedTurns(state).filter(turn=>turn.playerIndex===index);
-const gameName=state=>state.training121?'121':({x01:'X01',cricket:'Cricket',tactics:'Tactics',gotcha:'Gotcha',bobs27:"Bob's 27",fourinarow:'4 op een rij',scram:'Scram',killer:'Killer',bull41:'Bull / 41',twentyone:'21',seabattle:'Zeeslag Darts',golf:'Dartgolf',shanghai:'Shanghai',vaultcracker:'Vault Cracker'})[state.game]||'Partij';
+const gameName=state=>state.training121?'121':({x01:'X01',cricket:'Cricket',tactics:'Tactics',gotcha:'Gotcha',bobs27:"Bob's 27",fourinarow:'4 op een rij',scram:'Scram',killer:'Killer',bull41:'Bull / 41',twentyone:'21',seabattle:'Zeeslag Darts',golf:'Dartgolf',shanghai:'Shanghai',vaultcracker:'Vault Cracker',lastorders:'Last Orders'})[state.game]||'Partij';
 const time=value=>new Date(value||Date.now()).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
 const targetLabel=target=>target===25?'Bull':String(target);
 
@@ -79,8 +80,14 @@ function partyReport(state){
 }
 
 export function buildGameReport(state){
- const report=state.game==='vaultcracker'?vaultReport(state):['seabattle','golf','shanghai'].includes(state.game)?partyReport(state):state.training121?training121Report(state):state.game==='bobs27'?bobsReport(state):state.game==='gotcha'?gotchaReport(state):state.game==='fourinarow'?fourInRowReport(state):['scram','killer','bull41','twentyone'].includes(state.game)?sonnyReport(state):['cricket','tactics'].includes(state.game)?cricketReport(state):x01Report(state);
+ const report=state.game==='lastorders'?ordersReport(state):state.game==='vaultcracker'?vaultReport(state):['seabattle','golf','shanghai'].includes(state.game)?partyReport(state):state.training121?training121Report(state):state.game==='bobs27'?bobsReport(state):state.game==='gotcha'?gotchaReport(state):state.game==='fourinarow'?fourInRowReport(state):['scram','killer','bull41','twentyone'].includes(state.game)?sonnyReport(state):['cricket','tactics'].includes(state.game)?cricketReport(state):x01Report(state);
  return {...report,started:time(state.startedAt),ended:time(state.completedAt||Date.now()),totalDarts:state.history.reduce((n,turn)=>n+(turn.darts||0),0),game:gameName(state)};
+}
+function ordersReport(state){
+ return {title:'Last Orders-overzicht',subtitle:`180 Hitters-reglement · ${state.ordersMode} · als eerste drie doppen`,
+  players:state.players.map((p,i)=>({name:p.name,stats:[['Gouden doppen',String(p.ordersCaps)],['Glasinhoud',`${p.ordersVolume} ml`],['Bier gestolen',`${p.ordersStolen} ml`],['Overflows',String(p.ordersOverflows)],['Darts totaal',String(p.darts)],['Status',state.winner===i?'Gewonnen':'']]})),
+  bars:[{title:'Gouden doppen',items:state.players.map(p=>({label:p.name,value:p.ordersCaps,display:String(p.ordersCaps)}))}],
+  headers:['Beurt','Speler','Gebeurtenis','Pijlen','Geschonken','Doppen','Gestolen','Overflows'],rows:state.history.map((t,i)=>[String(i+1),t.name,ordersEvent({ordersEvent:t.event})?.name||'Classic',t.labels,`${t.score} ml`,String(t.caps),`${t.stolen} ml`,String(t.overflows)])};
 }
 function vaultReport(state){
  const collab=state.vaultMode==='collab',count=p=>collab?p.vaultOpened.length:p.vaultProgress;

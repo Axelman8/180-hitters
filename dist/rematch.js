@@ -6,7 +6,7 @@ export function newRematch(previous, starter){
  if(!previous?.players?.length||!['leg','won'].includes(previous.phase))throw Error('Rond eerst de huidige partij of poging af.');
  if(!Number.isInteger(starter)||starter<0||starter>=previous.players.length)throw Error('Kies wie begint.');
  const options={starter,botLevels:previous.players.map(player=>player.bot?player.botLevel||50:0)};
- for(const field of ['game','training121','livesMode','inMode','scoring','matchMode','legsPerSet','bull','maxRounds','golfHoles','golfScoring','shanghaiRounds','vaultMode','vaultLevel','vaultMinutes']){
+ for(const field of ['game','training121','livesMode','inMode','scoring','matchMode','legsPerSet','bull','maxRounds','golfHoles','golfScoring','shanghaiRounds','vaultMode','vaultLevel','vaultMinutes','ordersMode']){
   if(previous[field]!==undefined)options[field]=previous[field];
  }
  // In these games the engine's starter identifies the first scorer; an

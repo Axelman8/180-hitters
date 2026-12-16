@@ -192,7 +192,7 @@ document.addEventListener('prepare-phone-transfer',async()=>{
 for(const type of ['click','submit','keydown'])document.addEventListener(type,e=>{
  if(e.target.closest('.dialog-back'))return;
  if(e.target.closest('#autodarts-updater-open,#autodarts-updater-dialog,#camera-calibration-open,#camera-calibration-dialog,#appearance-open,#appearance-dialog,#camera-game-controls,#new-match-dialog,#rematch-dialog,#nuc-recovery'))return;
- if((!ready||busy)&&!e.target.closest('#result-later, .result-local-continue, .lives-summary-share, .game-report-share, #matches-dialog,#matches-report-dialog,#archive-report-dialog, #connection-health, #connection-health-dialog, #mouse-control-open, #mouse-control-dialog, #team-manager-dialog, #team-manager, #edit-match, #tablet-mode-overlay, #desktop-update-action, #desktop-update-dialog, #transfer-dialog, #take-control, #header-menu, #layout-open, #layout-dialog, #toggle-toolbar, #mobile-dock, #fullscreen, #open-kiosk, #network-open, #network-dialog, #players-list, #players-dialog, #android-app-action, #android-update-action, #android-download-dialog, .wizard-video-link, #game-video-dialog, #online-video-dialog, #club-open, #club-dialog, #online-host-open, #online-new-open, #online-join-open, #online-leave-open, #online-invitations-open,#online-invite-notice, #online-club-invite-dialog, #online-invitations-dialog, #online-dialog, #online-starter')){e.preventDefault();e.stopImmediatePropagation();}
+ if((!ready||busy)&&!e.target.closest('.orders-rules-open,#orders-rules-dialog,#result-later, .result-local-continue, .lives-summary-share, .game-report-share, #matches-dialog,#matches-report-dialog,#archive-report-dialog, #connection-health, #connection-health-dialog, #mouse-control-open, #mouse-control-dialog, #team-manager-dialog, #team-manager, #edit-match, #tablet-mode-overlay, #desktop-update-action, #desktop-update-dialog, #transfer-dialog, #take-control, #header-menu, #layout-open, #layout-dialog, #toggle-toolbar, #mobile-dock, #fullscreen, #open-kiosk, #network-open, #network-dialog, #players-list, #players-dialog, #android-app-action, #android-update-action, #android-download-dialog, .wizard-video-link, #game-video-dialog, #online-video-dialog, #club-open, #club-dialog, #online-host-open, #online-new-open, #online-join-open, #online-leave-open, #online-invitations-open,#online-invite-notice, #online-club-invite-dialog, #online-invitations-dialog, #online-dialog, #online-starter')){e.preventDefault();e.stopImmediatePropagation();}
 },true);
 function message(text=''){$('message').textContent=text;}
 function button(text,handler){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=handler;return b;}
@@ -665,7 +665,7 @@ function showResult(){
  $('result-dialog').querySelector('#game-report')?.remove();
  if(sonnyGameIds.includes(state.game)){
   $('result-title').textContent=state.game==='vaultcracker'&&state.vaultTeamWon?'Samen de kluis gekraakt!':state.game==='vaultcracker'&&['vault-timeout','vault-no-winner'].includes(state.reason)?'TIJD VERSTREKEN':state.winner===null?'Gelijkspel':`${state.players[state.winner].name} wint ${sonnyGameNames[state.game]}!`;
-  $('result-text').textContent=state.game==='vaultcracker'?(state.vaultTeamWon?'Alle vijf codes zijn gekraakt.':state.vaultMode==='collab'?`${state.vaultProgress} van 5 codes gekraakt.`:state.players.map(p=>`${p.name}: ${p.vaultProgress}/5 codes`).join(' · ')):state.game==='scram'?state.players.map(player=>`${player.name}: ${player.scramScore} punten`).join(' · '):state.game==='bull41'?state.players.map(player=>`${player.name}: ${player.bull41Score} punten`).join(' · '):['killer','seabattle'].includes(state.game)?'Alle andere spelers zijn uitgeschakeld.':state.game==='golf'?'De speler met de minste slagen wint.':state.game==='shanghai'?(state.shanghaiFinish?'Shanghai: single, dubbel en triple in dezelfde beurt!':'Hoogste totaalscore wint.'):state.players.map(player=>`${player.name}: ${player.twentyOneAdjusted} pijlen, ${player.twentyOneTriples} triples`).join(' · ');
+  $('result-text').textContent=state.game==='lastorders'?state.players.map(p=>`${p.name}: ${p.ordersCaps} doppen, ${p.ordersVolume} ml`).join(' · '):state.game==='vaultcracker'?(state.vaultTeamWon?'Alle vijf codes zijn gekraakt.':state.vaultMode==='collab'?`${state.vaultProgress} van 5 codes gekraakt.`:state.players.map(p=>`${p.name}: ${p.vaultProgress}/5 codes`).join(' · ')):state.game==='scram'?state.players.map(player=>`${player.name}: ${player.scramScore} punten`).join(' · '):state.game==='bull41'?state.players.map(player=>`${player.name}: ${player.bull41Score} punten`).join(' · '):['killer','seabattle'].includes(state.game)?'Alle andere spelers zijn uitgeschakeld.':state.game==='golf'?'De speler met de minste slagen wint.':state.game==='shanghai'?(state.shanghaiFinish?'Shanghai: single, dubbel en triple in dezelfde beurt!':'Hoogste totaalscore wint.'):state.players.map(player=>`${player.name}: ${player.twentyOneAdjusted} pijlen, ${player.twentyOneTriples} triples`).join(' · ');
   renderGameReport(state,$('result-dialog'));$('continue').textContent='Nieuwe partij';$('continue').classList.add('result-local-continue');$('finish-match').hidden=true;if(!$('result-dialog').open)$('result-dialog').showModal();return;
  }
  if(state.game==='fourinarow'){
@@ -765,6 +765,7 @@ function settings(){
  const training=$('game-type').value==='training',gotcha=training&&$('training-type').value==='gotcha',bobs=training&&$('training-type').value==='bobs27',x=$('game-type').value==='x01',four=$('game-type').value==='fourinarow',fourBot=four&&$('four-bot').value==='bot',sonny=sonnyGameIds.includes($('game-type').value),custom=four||sonny;
  if((training||custom)&&$('participant-mode').value==='teams'){$('participant-mode').value='individual';names();}
  $('participant-mode-label').hidden=training||custom;
+ $('orders-mode-label').hidden=$('game-type').value!=='lastorders';
  for(const name of ['mode','level','minutes'])$('vault-'+name+'-label').hidden=$('game-type').value!=='vaultcracker';
  $('golf-holes-label').hidden=$('golf-scoring-label').hidden=$('game-type').value!=='golf';
  $('shanghai-rounds-label').hidden=$('game-type').value!=='shanghai';
@@ -789,7 +790,7 @@ function settings(){
 
 }
 
-$('vault-mode').onchange=settings;$('vault-level').onchange=settings;$('vault-minutes').onchange=settings;
+$('orders-mode').onchange=settings;$('vault-mode').onchange=settings;$('vault-level').onchange=settings;$('vault-minutes').onchange=settings;
 $('training-type').onchange=settings;$('four-bot').onchange=settings;$('game-type').onchange=settings;$('match-mode').onchange=settings;$('participant-mode').onchange=()=>{if(teamMode()&&Number($('count').value)<2)$('count').value='2';names();settings();};$('count').onchange=names;names();settings();
 let newMatchRequest=0,newMatchPreparing=false;
 async function prepareNewMatch(confirmReplacement){
@@ -840,7 +841,7 @@ function editCurrentMatch(){
  const training=!!state.training121||['gotcha','bobs27','tenlives'].includes(state.game);
  $('game-type').value=training?'training':state.game;
  if(training)$('training-type').value=state.training121?'121':state.game==='tenlives'?'tenlives':state.game;
- $('vault-mode').value=state.vaultMode||'collab';$('vault-level').value=state.vaultLevel||'easy';$('vault-minutes').value=String(state.vaultMinutes||5);
+ $('orders-mode').value=state.ordersMode||'classic';$('vault-mode').value=state.vaultMode||'collab';$('vault-level').value=state.vaultLevel||'easy';$('vault-minutes').value=String(state.vaultMinutes||5);
  selectValue('golf-holes',state.golfHoles||9);$('golf-scoring').value=state.golfScoring||'best';selectValue('shanghai-rounds',state.shanghaiRounds||7);
  selectValue('start',state.start);selectValue('gotcha-target',state.start);
  $('in-mode').value=state.inMode||'single';$('out').value=state.out||'double';$('gotcha-out').value=state.out||'single';
@@ -919,12 +920,12 @@ $('setup-form').onsubmit=async e=>{
   training121:$('game-type').value==='training'&&$('training-type').value==='121',livesMode:$('lives-mode').value,
   fourSymbols:four?participantNameInputs().map((input,index)=>input.dataset.fourSymbol||fourPlayerSymbols[index]):null,previousFourBoard,
   game:$('game-type').value==='training'?($('training-type').value==='tenlives'?'tenlives':gotcha?'gotcha':bobs?'bobs27':'x01'):$('game-type').value,
-  vaultMode:$('vault-mode').value,vaultLevel:$('vault-level').value,vaultMinutes:Number($('vault-minutes').value),golfHoles:Number($('golf-holes').value),golfScoring:$('golf-scoring').value,shanghaiRounds:Number($('shanghai-rounds').value),inMode:$('in-mode').value,scoring:$('scoring').value,matchMode:$('match-mode').value,legsPerSet:Number($('set-legs').value),bull:$('bull-mode').value,maxRounds:Number($('max-rounds').value),starter:Number($('starter').value)
+  ordersMode:$('orders-mode').value,vaultMode:$('vault-mode').value,vaultLevel:$('vault-level').value,vaultMinutes:Number($('vault-minutes').value),golfHoles:Number($('golf-holes').value),golfScoring:$('golf-scoring').value,shanghaiRounds:Number($('shanghai-rounds').value),inMode:$('in-mode').value,scoring:$('scoring').value,matchMode:$('match-mode').value,legsPerSet:Number($('set-legs').value),bull:$('bull-mode').value,maxRounds:Number($('max-rounds').value),starter:Number($('starter').value)
  });
  if(four)try{localStorage.setItem('180hitters.lastFourBoard',JSON.stringify(proposed.fourBoard));}catch{}
  proposed.teamMode=teamMode();if(proposed.teamMode)proposed.players=proposed.players.map((player,index)=>({...player,members:teams[index].members}));
  if(editingCurrentMatch){
-  const compatible=!(state.game==='vaultcracker'&&(state.vaultMode!==proposed.vaultMode||state.vaultLevel!==proposed.vaultLevel||state.vaultMinutes!==proposed.vaultMinutes))&&state.game===proposed.game&&state.start===proposed.start&&state.players.length===proposed.players.length&&!!state.training121===!!proposed.training121&&(state.livesMode||'double')===(proposed.livesMode||'double')&&state.starter===proposed.starter&&!!state.teamMode===!!proposed.teamMode;
+  const compatible=!(state.game==='lastorders'&&state.ordersMode!==proposed.ordersMode)&&!(state.game==='vaultcracker'&&(state.vaultMode!==proposed.vaultMode||state.vaultLevel!==proposed.vaultLevel||state.vaultMinutes!==proposed.vaultMinutes))&&state.game===proposed.game&&state.start===proposed.start&&state.players.length===proposed.players.length&&!!state.training121===!!proposed.training121&&(state.livesMode||'double')===(proposed.livesMode||'double')&&state.starter===proposed.starter&&!!state.teamMode===!!proposed.teamMode;
   if(!compatible&&!confirm('Deze structurele wijziging kan niet op de bestaande scorestand worden toegepast. De partij blijft in hetzelfde scherm, maar scores, legs en geschiedenis beginnen opnieuw. Doorgaan?'))return;
   if(compatible){
    const renamed={};state.players.forEach((player,index)=>{renamed[player.name]=players[index];});

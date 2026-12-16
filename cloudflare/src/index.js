@@ -1,3 +1,4 @@
+import {initOrders} from '../../dist/last-orders-rules.js';
 import {applySonnyTurn,newSonnyMatch} from '../../dist/sonny-games.js';
 import {vaultDeadline,applyVaultTurn} from '../../dist/vault-rules.js';
 import {partyIds,seaPublicMatch,resetSeaFleets,seaCell} from '../../dist/party-rules.js';
@@ -26,7 +27,7 @@ function cleanMatch(value, allowFinished = true) {
   const phases = allowFinished ? ['playing', 'won'] : ['playing'];
   const state = value?.state;
   if (!value || typeof value !== 'object' || !Array.isArray(value.undo) || state?.version !== 2 ||
-      !['fourinarow', 'killer', 'vaultcracker', ...partyIds].includes(state.game) || !Array.isArray(state.players) || state.players.length < 2 ||
+      !['fourinarow', 'killer', 'vaultcracker', 'lastorders', ...partyIds].includes(state.game) || !Array.isArray(state.players) || state.players.length < 2 ||
       state.players.length > 4 || !phases.includes(state.phase) || !Array.isArray(state.history) ||
       new TextEncoder().encode(JSON.stringify(value)).length > 2_000_000) {
     throw new Error('Ongeldige online partij (kies een ondersteund spel met 2 tot 4 spelers).');
@@ -147,6 +148,7 @@ export class DartRoom {
         const match = cleanMatch(incoming.match, false);
         if (match.state.game === 'seabattle') resetSeaFleets(match.state);
         if (match.state.history.length || match.state.game === 'killer' && (match.state.killerStage !== 'assigning' || match.state.players.some(player => player.killerNumber !== null))) throw new Error('Maak een nieuwe partij voor deze dartbaan.');
+        if(match.state.game==='lastorders'){const previous=match.state;match.state=newSonnyMatch(previous.players.map(p=>p.name),'lastorders',0,{ordersMode:previous.ordersMode});match.undo=[];}
         if(match.state.game==='vaultcracker'){
           const previous=match.state;
           match.state=newSonnyMatch(previous.players.map(p=>p.name),'vaultcracker',0,{vaultMode:previous.vaultMode,vaultLevel:previous.vaultLevel,vaultMinutes:previous.vaultMinutes});
@@ -210,6 +212,7 @@ export class DartRoom {
         room.starter = starter;
         room.match.state.active = starter;
         room.match.state.starter = starter;
+        if(room.match.state.game==='lastorders')initOrders(room.match.state,{ordersMode:room.match.state.ordersMode,ordersSeed:room.match.state.ordersSeed});
         if(room.match.state.game==='vaultcracker'){
           const now=Date.now();room.match.state.startedAt=now;room.match.state.vaultTurnStartedAt=now;room.match.state.vaultClockStartedAt=now;
         }
@@ -304,7 +307,7 @@ export class DartRoom {
             !same(state.players.map(player => player.name), old.players.map(player => player.name))) {
           throw new Error('Alleen één nieuwe eigen beurt mag worden verzonden.');
         }
-        if (old.game === 'killer' || old.game==='vaultcracker' || partyIds.includes(old.game)) {
+        if (old.game === 'killer' || old.game==='vaultcracker' || old.game==='lastorders' || partyIds.includes(old.game)) {
           const input=state.history.at(-1)?.input||{};
           const expected = applySonnyTurn(old,old.game==='vaultcracker'?{...input,clockAt:Date.now()}:input);
           if (old.game!=='vaultcracker'&&expected.phase === 'won' && Number.isSafeInteger(state.completedAt) && state.completedAt > 0) expected.completedAt = state.completedAt;
@@ -387,7 +390,7 @@ export class Lobby {
       if (!/^[A-Z2-9]{6}$/.test(incoming.code || '')) return response({ error: 'Ongeldige dartbaan.' }, 400);
       if (incoming.action === 'remove' || incoming.public === false) delete rooms[incoming.code];
       else rooms[incoming.code] = { code: incoming.code, host: String(incoming.host || 'Onbekend').slice(0, 24),
-        joined: Number(incoming.joined) || 0, capacity: Number(incoming.capacity) || 2, game: ['killer','vaultcracker', ...partyIds].includes(incoming.game) ? incoming.game : 'fourinarow', updated: now };
+        joined: Number(incoming.joined) || 0, capacity: Number(incoming.capacity) || 2, game: ['killer','vaultcracker','lastorders', ...partyIds].includes(incoming.game) ? incoming.game : 'fourinarow', updated: now };
       await this.state.storage.put('rooms', rooms);
       return response({ ok: true });
     }

@@ -3,7 +3,8 @@
 import {svg,dartboard,playerColors} from './graphic-board.js';
 import {seaLog,turnPlayer} from './sea-log.js';
 import {fourSymbols} from './four-in-row.js';
-const titles={x01:'X01',cricket:'Cricket',tactics:'Tactics',gotcha:'Gotcha',bobs27:"Bob's 27",tenlives:'Hitters Challenge',fourinarow:'4 op een rij',killer:'Killer',seabattle:'Zeeslag Darts',golf:'Dartgolf',shanghai:'Shanghai',vaultcracker:'Vault Cracker',scram:'Scram',bull41:'Bull / 41',twentyone:'21'};
+import {ordersGlass} from './last-orders-view.js';
+const titles={x01:'X01',cricket:'Cricket',tactics:'Tactics',gotcha:'Gotcha',bobs27:"Bob's 27",tenlives:'Hitters Challenge',fourinarow:'4 op een rij',killer:'Killer',seabattle:'Zeeslag Darts',golf:'Dartgolf',shanghai:'Shanghai',vaultcracker:'Vault Cracker',lastorders:'Last Orders',scram:'Scram',bull41:'Bull / 41',twentyone:'21'};
 const color=i=>playerColors[i%playerColors.length];
 const box=(root,x,y,width,height,fill='#14242d',stroke='#2d4652')=>root.append(svg('rect',{x,y,width,height,rx:14,fill,stroke,'stroke-width':2}));
 function text(root,value,x,y,size=26,fill='#eaf4f7',attrs={}){
@@ -15,6 +16,7 @@ function text(root,value,x,y,size=26,fill='#eaf4f7',attrs={}){
 const centered=(root,value,x,y,size=26,fill='#eaf4f7',width=180)=>text(root,value,x,y,size,fill,{'text-anchor':'middle','data-width':width});
 const turns=(s,i)=>(s.history||[]).filter(t=>turnPlayer(s,t)===i);
 function result(s,p){
+ if(s.game==='lastorders')return `${p.ordersCaps} doppen | ${p.ordersVolume} ml`;
  if(s.game==='vaultcracker')return `${s.vaultMode==='collab'?p.vaultOpened.length:p.vaultProgress} codes | ${(p.vaultElapsedMs/1000).toFixed(1)} s`;
  if(s.game==='killer')return `${p.killerNumber??'?'} | ${p.killerEliminated?'Uitgeschakeld':`${p.killerLives??3} levens`}`;
  if(s.game==='seabattle')return `${p.seaRemaining??0} levens | ${p.seaDamage||0} schade`;
@@ -68,6 +70,15 @@ function fleetBoards(root,s,y){
  });return y+Math.ceil(s.players.length/cols)*500;
 }
 function board(root,s,y){
+ if(s.game==='lastorders'){
+  const width=1000/s.players.length;
+  s.players.forEach((p,index)=>{
+   const x=40+index*width;box(root,x+4,y,width-8,440,'#102632',color(index));
+   const image=ordersGlass(p.ordersVolume,index,p.name);image.setAttribute('x',x+8);image.setAttribute('y',y+12);image.setAttribute('width',width-16);image.setAttribute('height',335);root.append(image);
+   centered(root,`${p.ordersVolume} ml`,x+width/2,y+373,27,color(index),width-24);
+   centered(root,`${p.ordersCaps} / 3 doppen`,x+width/2,y+413,25,'#f3d48f',width-24);
+  });return y+460;
+ }
  if(s.game==='vaultcracker'){
   const rows=s.vaultMode==='collab'?[null]:s.players;
   for(const player of rows){

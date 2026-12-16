@@ -1,5 +1,6 @@
 import {previewParty,golfStroke} from './party-rules.js';
 import {vaultVisit} from './vault-rules.js';
+import {previewOrders} from './last-orders-rules.js';
 // Original 180 Hitters bot. Aiming and physical accuracy are deliberately separate:
 // the same player misses into neighbouring segments in every game.
 import {makeDart,checkout,previewTurn,previewCricket,previewGotcha,applyTurn} from './engine.js';
@@ -236,6 +237,16 @@ function keepGolfStroke(state,hits){
 }
 export function chooseBotTarget(state,hits=[],random=decisionRandom(state,hits)){
  const p=state.players[state.active],left=3-hits.length;
+ if(state.game==='lastorders'){
+  const planning={...state,history:[]},before=previewOrders(planning,hits),own=before.players[state.active];
+  const candidates=[];for(let number=1;number<=20;number++)for(let mult=1;mult<=3;mult++)candidates.push(aim(number,mult));candidates.push(aim(25,1),aim(25,2));
+  return chooseBest(candidates,target=>{
+   const next=previewOrders(planning,[...hits,target]),player=next.players[state.active],dart=next.ordersLastDarts.at(-1),cost=target.number===25?5:target.mult===1?.5:target.mult===2?3:4;
+   if(next.phase==='won')return 100000-cost*10;
+   const threat=dart.victim!==null&&before.players[dart.victim].ordersCaps===2?3:1;
+   return (player.ordersCaps-own.ordersCaps)*1000-(dart.overflow?700:0)+Math.round(player.ordersVolume/12)*12+dart.stolen*threat-cost;
+  },random);
+ }
  if(state.game==='vaultcracker'){
   const remaining=vaultVisit(state,hits).remaining;
   const beds=[...Array.from({length:20},(_,i)=>aim(i+1,1)),...Array.from({length:20},(_,i)=>aim(i+1,2)),...Array.from({length:20},(_,i)=>aim(i+1,3)),aim(25,1),aim(25,2)];

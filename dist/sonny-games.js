@@ -5,8 +5,10 @@ import {partyIds,partyNames,initParty,applyPartyTurn,partyAutoCommit} from './pa
 import {renderPartyGame} from './party-view.js';
 import {initVault,applyVaultTurn,vaultAutoCommit} from './vault-rules.js';
 import {renderVault} from './vault-view.js';
-export const sonnyGameIds=['scram','killer','bull41','twentyone','vaultcracker',...partyIds];
-export const sonnyGameNames={scram:'Scram',killer:'Killer',bull41:'Bull / 41',twentyone:'21',vaultcracker:'Vault Cracker',...partyNames};
+import {initOrders,applyOrdersTurn,ordersAutoCommit} from './last-orders-rules.js';
+import {renderOrders} from './last-orders-view.js';
+export const sonnyGameIds=['scram','killer','bull41','twentyone','vaultcracker','lastorders',...partyIds];
+export const sonnyGameNames={scram:'Scram',killer:'Killer',bull41:'Bull / 41',twentyone:'21',vaultcracker:'Vault Cracker',lastorders:'Last Orders',...partyNames};
 const symbols=['○','×','△','□'];
 const targetId=number=>number===25?20:number-1;
 const dartScore=hit=>hit.number===25?(hit.mult===2?50:25):hit.number*hit.mult;
@@ -22,6 +24,7 @@ function beginScramPhase(state){const order=opponents(state,state.scramScorer);s
 function beginBullPhase(state){const order=opponents(state,state.bull41Scorer);state.bull41Marks=0;state.bull41Role='bull';state.active=order[0];state.bull41ThrowerCursor=order.length>1?1:0;}
 export function newSonnyMatch(names,game,starter=0,options={}){
  const state=common(names,game,starter);
+ if(game==='lastorders')return initOrders(state,options);
  if(game==='vaultcracker')return initVault(state,options);
  if(partyIds.includes(game))return initParty(state,options);
  if(game==='scram'){state.players.forEach(player=>player.scramScore=0);state.scramPhase=0;state.scramScorer=starter;beginScramPhase(state);}
@@ -107,8 +110,8 @@ function applyTwentyOne(state,turn){
  if(s.players.every(player=>player.twentyOneFinished)){finishByScore(s,'twentyOneAdjusted',false,'twentyOneTriples');return s;}
  for(let step=1;step<=s.players.length;step++){const index=(actor+step)%s.players.length;if(!s.players[index].twentyOneFinished){s.active=index;break;}}s.round++;return s;
 }
-export function applySonnyTurn(state,turn){if(state.game==='vaultcracker')return applyVaultTurn(state,turn);if(partyIds.includes(state.game))return applyPartyTurn(state,turn);if(state.game==='scram')return applyScram(state,turn);if(state.game==='killer')return applyKiller(state,turn);if(state.game==='bull41')return applyBull41(state,turn);if(state.game==='twentyone')return applyTwentyOne(state,turn);throw Error('Onbekend Sonny-spel.');}
-export function sonnyAutoCommit(state,hits){if(state.game==='vaultcracker')return vaultAutoCommit(state,hits);if(partyIds.includes(state.game))return partyAutoCommit(state,hits);if(state.game==='killer'){if(state.killerStage==='assigning')return hits.length===1;if(state.killerRules==='three-hit'&&hits.length){try{if(applyKiller(state,{hits}).phase==='won')return true;}catch{}}}if(state.game==='twentyone')return hits.length===3||previewTwentyOnePlayer(state.players[state.active],hits).twentyOneFinished;return hits.length===3;}
+export function applySonnyTurn(state,turn){if(state.game==='lastorders')return applyOrdersTurn(state,turn);if(state.game==='vaultcracker')return applyVaultTurn(state,turn);if(partyIds.includes(state.game))return applyPartyTurn(state,turn);if(state.game==='scram')return applyScram(state,turn);if(state.game==='killer')return applyKiller(state,turn);if(state.game==='bull41')return applyBull41(state,turn);if(state.game==='twentyone')return applyTwentyOne(state,turn);throw Error('Onbekend Sonny-spel.');}
+export function sonnyAutoCommit(state,hits){if(state.game==='lastorders')return ordersAutoCommit(state,hits);if(state.game==='vaultcracker')return vaultAutoCommit(state,hits);if(partyIds.includes(state.game))return partyAutoCommit(state,hits);if(state.game==='killer'){if(state.killerStage==='assigning')return hits.length===1;if(state.killerRules==='three-hit'&&hits.length){try{if(applyKiller(state,{hits}).phase==='won')return true;}catch{}}}if(state.game==='twentyone')return hits.length===3||previewTwentyOnePlayer(state.players[state.active],hits).twentyOneFinished;return hits.length===3;}
 
 const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
 function playerStatus(state,player,index){
@@ -118,6 +121,7 @@ function playerStatus(state,player,index){
  return player.twentyOneFinished?`${player.twentyOneAdjusted} pijlen · ${player.twentyOneTriples} triples`:`Doel: ${player.twentyOneTarget===21?'Bull':player.twentyOneTarget}`;
 }
 export function renderSonnyGame(root,state,pending,actions){
+ if(state.game==='lastorders'){renderOrders(root,state,pending,actions);return;}
  if(state.game==='vaultcracker'){renderVault(root,state,pending,actions);return;}
  if(partyIds.includes(state.game)){renderPartyGame(root,state,pending,actions);return;}
  if(state.game==='killer'){renderKillerGame(root,state,pending,actions,applySonnyTurn);return;}

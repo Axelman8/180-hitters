@@ -32,6 +32,8 @@ jobs:
           python tests/test_autodarts_update_ui.py
           python tests/test_vault_ui.py
           python tests/test_vault_online_ui.py
+          python tests/test_last_orders_ui.py
+          python tests/test_last_orders_online_ui.py
 
   windows-installer:
     runs-on: windows-latest
@@ -79,6 +81,8 @@ jobs:
           node tests/party-games.mjs
           node tests/vault-cracker.mjs
           node cloudflare/test/vault.mjs
+          node tests/last-orders.mjs
+          node cloudflare/test/last-orders.mjs
           node tests/game-moments.mjs
           node tests/game-feedback.mjs
           node tests/rematch.mjs

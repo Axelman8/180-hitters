@@ -27,6 +27,12 @@ export function gameMoments(before,after){
     if(!whole)add(`cell:${index}:${cell}`,'SCHEEPSVAK VERNIETIGD!',`${after.players[by].name} vernietigt ${cell+1} van ${player.name}`,'ship',1,by);
    });
    if(!prior.seaEliminated&&player.seaEliminated){const by=[...sea.shots].reverse().find(shot=>shot.results.some(r=>r.victim===index&&r.damage>0))?.actor??actor;add(`out:${index}`,'UITGESCHAKELD!',`${after.players[by].name} laat de hele vloot van ${player.name} zinken`,'ship',3,by);}
+  }else if(after.game==='lastorders'){
+   if(player.ordersCaps>prior.ordersCaps)add(`orders-cap:${index}:${player.ordersCaps}`,'GOUDEN DOP!',`${player.name}: ${player.ordersCaps} van 3 doppen`,'orders',3,index);
+   if(index===actor&&after.history.length>before.history.length)for(const [dartIndex,dart] of (after.ordersLastDarts||[]).entries()){
+    if(dart.overflow)add(`orders-overflow:${after.turns}:${dartIndex}`,'OVERFLOW!',`${player.name}: terug naar ${dart.after} ml`,'orders',2,index);
+    if(dart.stolen)add(`orders-steal:${after.turns}:${dartIndex}`,'BIER GESTOLEN!',`${player.name} steelt ${dart.stolen} ml van ${after.players[dart.victim].name}`,'orders',1,index);
+   }
   }else if(after.game==='vaultcracker'){
    if(player.vaultOpened.length>prior.vaultOpened.length){const opened=player.vaultOpened.at(-1);add(`vault:${index}:${player.vaultOpened.length}`,'CODE GEKRAAKT!',`${player.name} opent code ${opened.code}`,'four',2,index);}
    if(!prior.vaultTimedOut&&player.vaultTimedOut)add(`vault-timeout:${index}`,'TIJD VERSTREKEN',player.name,'out',2,index);

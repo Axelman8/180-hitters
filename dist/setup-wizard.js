@@ -1,8 +1,10 @@
 import {fourSymbols} from './four-in-row.js';
+import {showOrdersRules} from './last-orders-help.js';
 import {gameIcon} from './game-icons.js';
 import {onlineFriendsState,refreshOnlineFriends,nucRosterLabel} from './player-rosters.js';
 const $=id=>document.getElementById(id);
 const games=[
+ ['lastorders','Last Orders','Vul je glas en verzamel drie gouden doppen.','Wedstrijd','Eigen 180 Hitters-reglement: iedereen start op 0 ml. 170–200 ml verdient direct een dop en reset het glas naar 0; boven 200 ml wordt het 100 ml. Single bull geeft 25 ml en steelt maximaal 15 ml, bullseye 50 ml en maximaal 30 ml. Classic zonder gebeurtenissen, Party in oneven rondes en Mayhem iedere beurt. Drie doppen winnen direct.'],
  ['x01','X01','Van je startscore naar nul.','Wedstrijd','Begin op de gekozen startscore en speel precies naar nul. Kies zelf de beginregel, uitgooiregel, bullwaarde en partijvorm.'],
  ['cricket','Cricket','Sluit 15 t/m 20 en bull.','Wedstrijd','Raak 15, 16, 17, 18, 19, 20 en bull elk drie keer. Op een gesloten doel scoor je punten zolang een tegenstander dat doel nog niet heeft gesloten. Solo leveren extra treffers na het sluiten punten voor jezelf op, ook bij Cut Throat. Met No Score tel je alleen marks.'],
  ['tactics','Tactics','Sluit 10 t/m 20 en bull.','Wedstrijd','Raak 10 tot en met 20 en bull elk drie keer. Op een gesloten doel scoor je punten zolang een tegenstander dat doel nog niet heeft gesloten. Solo leveren extra treffers na het sluiten punten voor jezelf op, ook bij Cut Throat. Met No Score tel je alleen marks.'],
@@ -20,7 +22,7 @@ const games=[
  ['tenlives','Hitters Challenge','20 t/m 10 en Bull. Bewaar je levens.','Training','Speel Doubles of Triples van 20 naar 10 en daarna Bull. Een treffer geeft extra pogingen; mis je het doel, dan ga je terug of verlies je een leven.'],
  ['bobs27',"Bob's 27",'Alle dubbels onder druk trainen.','Training','Start op 27 en gooi drie pijlen op iedere dubbel van D1 tot en met D20 en daarna Bull. Treffers tellen erbij; volledig missen trekt de dubbelwaarde af.']
 ];
-const onlineGames=new Set(['fourinarow','killer','seabattle','golf','shanghai','vaultcracker']);
+const onlineGames=new Set(['fourinarow','killer','seabattle','golf','shanghai','vaultcracker','lastorders']);
 const gameVideos={
  seabattle:'180-Hitters-Zeeslag-Darts-uitleg.mp4',golf:'180-Hitters-Dartgolf-uitleg.mp4',shanghai:'180-Hitters-Shanghai-uitleg.mp4',
  x01:'180-Hitters-X01-uitleg.mp4',
@@ -36,7 +38,7 @@ const gameVideos={
  tenlives:'180-Hitters-Hitters-Challenge-uitleg.mp4',
  bobs27:'180-Hitters-Bobs-27-uitleg.mp4'
 };
-const fields=['vault-mode','vault-level','vault-minutes','golf-holes','golf-scoring','shanghai-rounds','lives-mode','four-bot','start','in-mode','out','bull-mode','scoring','match-mode','legs','set-legs','max-rounds','gotcha-target','gotcha-out','participant-mode','count'];
+const fields=['orders-mode','vault-mode','vault-level','vault-minutes','golf-holes','golf-scoring','shanghai-rounds','lives-mode','four-bot','start','in-mode','out','bull-mode','scoring','match-mode','legs','set-legs','max-rounds','gotcha-target','gotcha-out','participant-mode','count'];
 let step=0,slot=0,teamSlot=0,memberSlot=0,venueRoster=[],mobileRoster=[],selected='x01',fourSymbolChoices=[...fourSymbols];
 const venueLabel=nucRosterLabel;
 let applying=false,sendTimer,sendBusy=false,pendingSetup=undefined,seenVersion=-1,mirroring=false,localSetupOwner=false;
@@ -49,7 +51,7 @@ function openGameVideo(url,title){
  dialog.querySelector('h2').textContent=`Uitleg: ${title}`;const video=dialog.querySelector('video');video.src=url;dialog.showModal();video.play().catch(()=>{});
 }
 function change(id,value){$(id).value=String(value);$(id).dispatchEvent(new Event('change',{bubbles:true}));}
-function isTeams(){return $('participant-mode').value==='teams'&&!['121','gotcha','bobs27','tenlives','fourinarow','scram','killer','bull41','twentyone','seabattle','golf','shanghai','vaultcracker'].includes(selected);}
+function isTeams(){return $('participant-mode').value==='teams'&&!['121','gotcha','bobs27','tenlives','fourinarow','scram','killer','bull41','twentyone','seabattle','golf','shanghai','vaultcracker','lastorders'].includes(selected);}
 function teamEditors(){return [...$('names').querySelectorAll('.team-editor')];}
 function names(){return isTeams()?[...$('names').querySelectorAll('input[data-team-name]')]:[...$('names').children].filter(node=>node.tagName==='LABEL').map(label=>label.querySelector('input'));}
 function memberInputs(index=teamSlot){return [...(teamEditors()[index]?.querySelectorAll('input[data-member-name]')||[])];}
@@ -193,7 +195,7 @@ function render(){
   const game=games.find(item=>item[0]===selected);
   content.append(el('p',game?.[4]||'','wizard-info wizard-game-description'));
   if(onlineGames.has(selected)){
-   const online=button('Online dartbaan maken',()=>document.dispatchEvent(new CustomEvent('open-online-for-game',{detail:{game:selected,options:{vaultMode:$('vault-mode').value,vaultLevel:$('vault-level').value,vaultMinutes:Number($('vault-minutes').value),golfHoles:Number($('golf-holes').value),golfScoring:$('golf-scoring').value,shanghaiRounds:Number($('shanghai-rounds').value)}}})),'wizard-online-start');online.id='wizard-online-start';content.append(online,el('p','Speel samen op afstand. Maak een dartbaan en nodig online vrienden uit.','wizard-online-note'));
+   const online=button('Online dartbaan maken',()=>document.dispatchEvent(new CustomEvent('open-online-for-game',{detail:{game:selected,options:{ordersMode:$('orders-mode').value,vaultMode:$('vault-mode').value,vaultLevel:$('vault-level').value,vaultMinutes:Number($('vault-minutes').value),golfHoles:Number($('golf-holes').value),golfScoring:$('golf-scoring').value,shanghaiRounds:Number($('shanghai-rounds').value)}}})),'wizard-online-start');online.id='wizard-online-start';content.append(online,el('p','Speel samen op afstand. Maak een dartbaan en nodig online vrienden uit.','wizard-online-note'));
   }
   if(gameVideos[selected]){
    const video=el('a','▶ Bekijk uitlegvideo','wizard-video-link');
@@ -201,18 +203,19 @@ function render(){
    video.onclick=event=>{event.preventDefault();openGameVideo(video.href,game?.[1]||selected);};content.append(video);
   }
   content.append(el('p',games.find(game=>game[0]===selected)?.[1]+' · tik op een tegel om te kiezen','wizard-hint'));
-  const main=[['vault-mode','Kluisuitdaging'],['vault-level','Beveiliging'],['vault-minutes','Tijd'],['golf-holes','Aantal holes'],['golf-scoring','Puntentelling'],['shanghai-rounds','Aantal rondes'],['lives-mode','Doubles of Triples'],['start','Startscore'],['in-mode','Beginnen'],['out','Uitgooien'],['bull-mode','Bullwaarde'],['gotcha-target','Doelscore'],['gotcha-out','Uitgooien'],['scoring','Puntentelling'],['match-mode','Partijvorm'],['legs',$('target-text').textContent],['set-legs','Legs per set'],['max-rounds','Maximaal aantal rondes']];
+  if(selected==='lastorders')content.append(button('Spelregels en alle gebeurtenissen',showOrdersRules,'orders-rules-open'));
+  const main=[['orders-mode','Last Orders-modus'],['vault-mode','Kluisuitdaging'],['vault-level','Beveiliging'],['vault-minutes','Tijd'],['golf-holes','Aantal holes'],['golf-scoring','Puntentelling'],['shanghai-rounds','Aantal rondes'],['lives-mode','Doubles of Triples'],['start','Startscore'],['in-mode','Beginnen'],['out','Uitgooien'],['bull-mode','Bullwaarde'],['gotcha-target','Doelscore'],['gotcha-out','Uitgooien'],['scoring','Puntentelling'],['match-mode','Partijvorm'],['legs',$('target-text').textContent],['set-legs','Legs per set'],['max-rounds','Maximaal aantal rondes']];
   for(const [id,title] of main){const group=options(id,title);if(group)content.append(group);}
   if(selected==='tenlives')content.append(el('p','Iedereen begint met 10 levens en 3 pogingen op 20. Raak: resterende pijlen + 3 naar het volgende doel. Pogingen op: één doel terug; alleen op 20 kost dit een leven. Dan wisselt de speler. Bull (50) wint.','wizard-info'));
   if(selected==='121')content.append(el('p','Negen darts om uit te gooien. Je niveau begint bij 121.','wizard-info'));
   if(selected==='bobs27')content.append(el('p',"Start op 27. Gooi drie pijlen op D1 t/m D20 en daarna bull. Treffer: punten erbij; volledig missen: punten eraf.",'wizard-info'));
  }else{
-  if(!['121','gotcha','bobs27','tenlives','fourinarow','scram','killer','bull41','twentyone','seabattle','golf','shanghai','vaultcracker'].includes(selected)){const mode=options('participant-mode','Spelers of teams');if(mode)content.append(mode);}
+  if(!['121','gotcha','bobs27','tenlives','fourinarow','scram','killer','bull41','twentyone','seabattle','golf','shanghai','vaultcracker','lastorders'].includes(selected)){const mode=options('participant-mode','Spelers of teams');if(mode)content.append(mode);}
   const count=options('count',isTeams()?'Aantal teams':'Aantal spelers');if(count)content.append(count);
   if(isTeams())renderTeams(content);else renderIndividuals(content);
   const starter=options('starter','Wie begint?');if(starter)content.append(starter);
   const summary=el('div',undefined,'wizard-summary');summary.append(el('strong',games.find(game=>game[0]===selected)?.[1]));
-  const ids=selected==='vaultcracker'?['vault-mode','vault-level','vault-minutes']:selected==='golf'?['golf-holes','golf-scoring']:selected==='shanghai'?['shanghai-rounds']:selected==='tenlives'?['lives-mode']:selected==='fourinarow'?['four-bot']:['scram','killer','bull41','twentyone','seabattle','golf','shanghai','vaultcracker'].includes(selected)?[]:selected==='x01'?['start','in-mode','out','match-mode','legs']:selected==='gotcha'?['gotcha-target','gotcha-out']:selected==='bobs27'?[]:['scoring','match-mode','legs'];
+  const ids=selected==='lastorders'?['orders-mode']:selected==='vaultcracker'?['vault-mode','vault-level','vault-minutes']:selected==='golf'?['golf-holes','golf-scoring']:selected==='shanghai'?['shanghai-rounds']:selected==='tenlives'?['lives-mode']:selected==='fourinarow'?['four-bot']:['scram','killer','bull41','twentyone','seabattle','golf','shanghai','vaultcracker','lastorders'].includes(selected)?[]:selected==='x01'?['start','in-mode','out','match-mode','legs']:selected==='gotcha'?['gotcha-target','gotcha-out']:selected==='bobs27'?[]:['scoring','match-mode','legs'];
   summary.append(el('p',ids.filter(id=>!$(id).closest('label').hidden).map(id=>id==='legs'?`Eerste tot ${$(id).value} ${$('match-mode').value==='sets'?'sets':'legs'}`:$(id).selectedOptions[0]?.textContent).join(' · ')),el('p',isTeams()?teamDraft().map(team=>`${team.name}: ${team.members.filter(Boolean).join(', ')}`).join(' | '):names().map(input=>input.value).join(' → ')));content.append(summary);
  }
  const actions=el('div',undefined,'wizard-actions');

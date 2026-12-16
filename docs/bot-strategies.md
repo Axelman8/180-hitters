@@ -22,6 +22,7 @@ Comparable tactical choices vary between games, players and visits. The same vis
 | Bob's 27 | All darts address the current double, including double bull. |
 | Hitters Challenge | Follow the current player's required double/triple and finish at inner bull. Every physical dart is committed separately. |
 | Vault Cracker | Recompute an exact reachable total from the pending darts and remaining slots. Prefer broad singles when possible, using doubles/triples only when useful. Both cooperative contributions and individual Battle progress use the same physical throw model. |
+| Last Orders | Simulate the active 180 Hitters event after each dart. Prefer an immediate winning cap, then a cap, avoid overflow, use broad singles near the goal and steal from an imminent winner when useful. Recompute the fullest-glass victim and event restrictions; vary equally useful openings. |
 
 The inner and outer bull have distinct aiming positions. Scattering uses the same geometric model on every game; strategy never converts a miss into a hit.
 
@@ -36,3 +37,4 @@ After at least nine human darts in scoring games, an average at least 10 above t
 - `tests/gotcha-bot.mjs`: reachable resets, preferred broad routes, direct wins and actual scatter.
 - `tests/test_bots.py`: visible per-dart input, executor leases, reload, controller takeover and camera handover.
 - `tests/vault-cracker.mjs`: legal exact routes for every possible code from 21 to 121, early claims/busts, camera parity and clock/result rules. `tests/test_vault_ui.py` checks visible BOT darts 1/2/3 with natural delays; `tests/test_vault_online_ui.py` covers two real isolated clients through the online relay.
+- `tests/last-orders.mjs`: all fifteen house events, bull victim selection, early win, physical camera darts and complete BOT 40/50 games in all three modes. The matching UI and relay tests cover the full in-app rulebook, saved drafts, final PNGs, natural BOT darts and agreement between independent online clients.
