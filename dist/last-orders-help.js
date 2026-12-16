@@ -2,6 +2,7 @@ import {ordersEvents} from './last-orders-rules.js';
 import {node,button} from './graphic-board.js';
 let dialog;
 export function showOrdersRules(){
+ dialog=document.getElementById('orders-rules-dialog')||dialog;
  if(!dialog){
   dialog=node('dialog',undefined,'app-dialog orders-rules');dialog.id='orders-rules-dialog';
   const back=button('TERUG',()=>dialog.close());back.id='orders-rules-close';dialog.append(back,node('h2','Last Orders — 180 Hitters-reglement'));

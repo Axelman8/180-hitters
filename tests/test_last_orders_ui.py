@@ -39,6 +39,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert page.request.post(BASE+'/api/state',data={'revision':get()['revision'],'match':{'state':state,'undo':[]}}).ok
     page.wait_for_function("n=>JSON.parse(localStorage.getItem('oche.match.v1')).state.startedAt===n",arg=state['startedAt']);return state
    fixture()
+   page.locator('.orders-goal').click();expect(page.locator('#orders-rules-dialog')).to_have_count(1);expect(page.locator('#orders-rules-dialog')).to_be_visible();page.locator('#orders-rules-close').click()
    for width,height in [(320,640),(393,852),(744,900),(872,736),(1024,600),(1920,1080),(852,393)]:
     page.set_viewport_size({'width':width,'height':height});page.wait_for_timeout(120)
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,height,'horizontal scroll')
