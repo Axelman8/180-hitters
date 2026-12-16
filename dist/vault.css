@@ -8,6 +8,10 @@ html body.viewport-game[data-playfield=vault] .vault-controls{grid-area:controls
 @media(orientation:landscape) and (max-height:620px){html body.viewport-game[data-playfield=vault] #game #sonny-root.vault-game{padding:5px;gap:4px;grid-template-columns:minmax(220px,40%) minmax(0,1fr)}.vault-heading h2{font-size:23px}.vault-heading p{font-size:10px}.vault-clock{font-size:27px;padding:4px 8px}.vault-player{padding:4px 7px!important}.vault-player strong{font-size:15px}.vault-player>b{font-size:22px}.vault-player small{font-size:9px}html body.viewport-game[data-playfield=vault] .vault-controls{padding:5px;gap:4px}.vault-controls h3{display:none}.vault-visit>strong{font-size:30px}.vault-visit>span{font-size:17px}.vault-visit>small{font-size:9px}.vault-numbers{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.vault-numbers button{font-size:19px;min-height:30px;padding:1px}.vault-numbers button:last-child{grid-column:auto;font-size:12px;min-height:30px}.vault-code b{font-size:25px}.vault-code span{font-size:9px}.vault-controls .vault-actions button,.vault-controls .vault-multipliers button{min-height:30px;font-size:10px}.vault-controls .vault-darts button{min-height:30px;padding:4px}}
 
 body.online-waiting[data-game=vaultcracker] .vault-controls{pointer-events:none;opacity:.65}
+.vault-controls .vault-multipliers button.selected{background:#f6cb68;border-color:#ffe7a4;color:#142332}
+.vault-controls .vault-darts>.dart-slot{display:grid;place-items:center;min-width:0;border:1px dashed #607c91;border-radius:8px;color:#c6d9e7}
+.vault-controls .vault-darts>.dart-slot.current{border:2px solid #f6cb68;color:#ffe7a4;background:#263a49}
+.vault-controls .vault-darts>.dart-slot.filled{border-style:solid;color:#eff4f7}
 
 /* Override the shared two-row input layout only inside this game's panel. */
 html body.viewport-game[data-playfield=vault] .vault-player{min-height:0;grid-template-rows:auto auto 12px}

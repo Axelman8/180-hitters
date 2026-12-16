@@ -5,6 +5,7 @@ import mimetypes
 import os,subprocess,sys,tempfile,time
 from playwright.sync_api import sync_playwright,expect
 ROOT=Path(__file__).resolve().parents[1];BASE='http://127.0.0.1:8893'
+(ROOT/'.repair-check').mkdir(exist_ok=True)
 ASSETS=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None
 with tempfile.TemporaryDirectory() as name:
  process=subprocess.Popen([sys.executable,str(ROOT/'server.py'),'--host','127.0.0.1','--port','8893','--data-file',str(Path(name)/'match.json')],env={**os.environ,'DARTS_AUTODARTS_URL':'http://127.0.0.1:1'},stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
@@ -56,6 +57,7 @@ with tempfile.TemporaryDirectory() as name:
    page.locator('.vault-controls .vault-multipliers button').nth(1).click();page.locator('.vault-numbers [data-number="25"]').click()
    expect(page.locator('.vault-code.current>b')).to_have_text('37')
    page.locator('.vault-controls .vault-multipliers button').nth(0).click();page.locator('.vault-numbers [data-number="20"]').click()
+   colors=page.locator('.vault-multipliers button').evaluate_all('buttons=>buttons.map(b=>getComputedStyle(b).backgroundColor)');assert colors[0]!=colors[1]
    expect(page.locator('.vault-controls .vault-darts .current')).to_have_text('Pijl 2')
    # Clock ticks update text in place; the SVG keeps the same mounted node.
    page.evaluate("window.__vaultDoor=document.querySelector('.vault-door')");page.wait_for_timeout(1100);assert page.evaluate("window.__vaultDoor===document.querySelector('.vault-door')")
