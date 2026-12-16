@@ -32,7 +32,7 @@ export function applyGameAppearance(state){
  const prefs=applyAppearanceDocument();
  document.body.classList.toggle('appearance-focus',prefs.focus&&state?.phase==='playing'&&!document.getElementById('game')?.hidden);
  if(!state?.players){fitPlayfield(state);return;}
- for(const selector of ['#players>.player','.visual-players>.visual-player','.party-players>.party-player','.killer-players>.killer-player','.four-legend>article','.sonny-players>article','.lives-players>.lives-player']){
+ for(const selector of ['.vault-players>.vault-player','#players>.player','.visual-players>.visual-player','.party-players>.party-player','.killer-players>.killer-player','.four-legend>article','.sonny-players>article','.lives-players>.lives-player']){
   document.querySelectorAll(selector).forEach((card,index)=>{
    if(!state.players[index])return;card.dataset.appearancePlayer=String(index);card.style.setProperty('--appearance-player-color',playerColors[index]);
    const name=card.querySelector('.player-top>strong,.killer-player-name,h3')||[...card.children].find(n=>n.tagName==='STRONG');

@@ -21,7 +21,7 @@ jobs:
           node-version: '24'
       - name: Install isolated browser and relay test dependencies
         run: |
-          python -m pip install playwright
+          python -m pip install playwright pillow
           python -m playwright install --with-deps chromium
           npm ci --prefix cloudflare
       - name: Test invitations between two independent NUC browsers
@@ -30,6 +30,8 @@ jobs:
           python tests/test_native_calibration_ui.py
           python tests/test_native_calibration_ui.py --command-refused
           python tests/test_autodarts_update_ui.py
+          python tests/test_vault_ui.py
+          python tests/test_vault_online_ui.py
 
   windows-installer:
     runs-on: windows-latest
@@ -75,6 +77,8 @@ jobs:
           node tests/camera-game-rules.mjs
           node tests/killer-rules.mjs
           node tests/party-games.mjs
+          node tests/vault-cracker.mjs
+          node cloudflare/test/vault.mjs
           node tests/game-moments.mjs
           node tests/game-feedback.mjs
           node tests/rematch.mjs

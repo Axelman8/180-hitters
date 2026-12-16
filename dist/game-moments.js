@@ -27,6 +27,9 @@ export function gameMoments(before,after){
     if(!whole)add(`cell:${index}:${cell}`,'SCHEEPSVAK VERNIETIGD!',`${after.players[by].name} vernietigt ${cell+1} van ${player.name}`,'ship',1,by);
    });
    if(!prior.seaEliminated&&player.seaEliminated){const by=[...sea.shots].reverse().find(shot=>shot.results.some(r=>r.victim===index&&r.damage>0))?.actor??actor;add(`out:${index}`,'UITGESCHAKELD!',`${after.players[by].name} laat de hele vloot van ${player.name} zinken`,'ship',3,by);}
+  }else if(after.game==='vaultcracker'){
+   if(player.vaultOpened.length>prior.vaultOpened.length){const opened=player.vaultOpened.at(-1);add(`vault:${index}:${player.vaultOpened.length}`,'CODE GEKRAAKT!',`${player.name} opent code ${opened.code}`,'four',2,index);}
+   if(!prior.vaultTimedOut&&player.vaultTimedOut)add(`vault-timeout:${index}`,'TIJD VERSTREKEN',player.name,'out',2,index);
   }else if(after.game==='killer'){
    const by=attackBy(index),attacker=after.players[by].name;
    if(!prior.killerEliminated&&player.killerEliminated)add(`out:${index}`,'UITGESCHAKELD!',`${attacker} schakelt ${player.name} uit`,'killer',3,by);

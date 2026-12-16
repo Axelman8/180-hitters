@@ -1,4 +1,5 @@
 import {previewParty,golfStroke} from './party-rules.js';
+import {vaultVisit} from './vault-rules.js';
 // Original 180 Hitters bot. Aiming and physical accuracy are deliberately separate:
 // the same player misses into neighbouring segments in every game.
 import {makeDart,checkout,previewTurn,previewCricket,previewGotcha,applyTurn} from './engine.js';
@@ -235,6 +236,15 @@ function keepGolfStroke(state,hits){
 }
 export function chooseBotTarget(state,hits=[],random=decisionRandom(state,hits)){
  const p=state.players[state.active],left=3-hits.length;
+ if(state.game==='vaultcracker'){
+  const remaining=vaultVisit(state,hits).remaining;
+  const beds=[...Array.from({length:20},(_,i)=>aim(i+1,1)),...Array.from({length:20},(_,i)=>aim(i+1,2)),...Array.from({length:20},(_,i)=>aim(i+1,3)),aim(25,1),aim(25,2)];
+  const cost=d=>d.number===25?4:d.mult===1?1:d.mult===2?2.5:3;
+  const memo=new Map();
+  function routeCost(total,slots){if(total===0)return 0;if(slots===0||total<0)return Infinity;const key=total+'/'+slots;if(memo.has(key))return memo.get(key);const best=Math.min(...beds.filter(d=>d.number*d.mult<=total).map(d=>cost(d)+routeCost(total-d.number*d.mult,slots-1)));memo.set(key,best);return best;}
+  const routes=beds.filter(d=>Number.isFinite(routeCost(remaining-d.number*d.mult,left-1)));
+  return chooseBest(routes,d=>-(cost(d)+routeCost(remaining-d.number*d.mult,left-1)),random)||aim(Math.max(1,Math.min(20,remaining)),1);
+ }
  if(state.game==='golf')return aim(state.partyTarget,2);
  if(state.game==='shanghai')return shanghaiTarget(state,hits,left);
  if(state.game==='seabattle')return seaDecision(state,hits,random)?.target||aim(20);

@@ -2,7 +2,7 @@
 
 Offline darts scoring and training for Android phones, Android tablets, Linux NUC displays and Windows. Developed by [Axelman8](https://github.com/axelman8).
 
-Play independently on your device or control a shared Linux NUC over Bluetooth. Local play needs no account, subscription, internet connection or cameras. Optional AutoDarts camera scoring and private online lanes for **4 in a Row, Killer, Zeeslag Darts, Dartgolf and Shanghai** are available. The app interface and narrated tutorial videos are currently in Dutch; repository documentation is in English.
+Play independently on your device or control a shared Linux NUC over Bluetooth. Local play needs no account, subscription, internet connection or cameras. Optional AutoDarts camera scoring and private online lanes for **4 in a Row, Killer, Zeeslag Darts, Dartgolf, Shanghai and Vault Cracker** are available. The app interface and narrated tutorial videos are currently in Dutch; repository documentation is in English.
 
 ## Downloads
 
@@ -95,19 +95,29 @@ Three new games support up to four players, BOT 40/50, camera scoring, saved rep
 - **Dartgolf** offers 9 or 18 holes. Double = 1 stroke, triple = 2, single = 3, other number/miss = 5. Choose best of three or last dart; with last dart, use **Hole afronden** to stop early. Fewest total strokes wins; equal totals are a draw. This is the [best/last-dart golf variant](https://thedarts.app/guides/golf-darts).
 - **Shanghai** offers rounds 1-7 or 1-20. Only the round's target scores. A single, double and triple of that target in one visit wins immediately; otherwise the highest total after all rounds wins. Equal totals are a draw. See [AutoDarts' Shanghai rules](https://docs.autodarts.com/game-modes/party/shanghai/).
 
-The game picker labels the five supported online games **Online mogelijk**, and their settings screen includes **Online dartbaan maken**. That opens lane creation with the chosen game and settings; it does not create or invite anyone automatically. Online play needs internet and approved access. Local play and Bluetooth NUC control remain available without internet.
+The game picker labels the six supported online games **Online mogelijk**, and their settings screen includes **Online dartbaan maken**. That opens lane creation with the chosen game and settings; it does not create or invite anyone automatically. Online play needs internet and approved access. Local play and Bluetooth NUC control remain available without internet.
+
+## Vault Cracker
+
+Crack five random codes by scoring each exact total in one visit of up to three darts. Singles, doubles and triples count normally; no double finish is required. Reaching a code ends the visit immediately. Going over it ends the attempt without opening the lock; an unsuccessful visit starts again from zero. The supplied reference shows difficulty bands **Easy 21–60**, **Medium 40–85** and **Hard 40–121**.
+
+**Samenwerken** (Collab) gives one to four players a shared vault and countdown. Each opened code records who cracked it. **Battle** gives two to four players the same codes and separate time budgets: in this implementation, a player's clock runs only during their own turn. Every player can finish their attempt; the lowest active playing time among players opening all five locks wins. If nobody opens all five, there is no winner.
+
+The default is five minutes, as in [AutoDarts' public announcement](https://www.reddit.com/r/winmauautodarts/comments/1yhqja1/autodarts_party_games_are_here/). Optional three- and ten-minute settings are 180 Hitters additions. These are independently implemented rules and original vector artwork, not a copy of AutoDarts software or assets. Both modes support online lanes for two to four players, per-dart synchronization, a server-controlled clock, existing invitations, reports, image sharing and rematches. All participants need version **1.9.78 or newer**. BOT 40/50 plan exact reachable totals and retain the standard throw accuracy model. The same controls support manual and camera input.
+
+**Last Orders is not included yet.** The supplied announcement establishes the 170–200 ml target, three golden caps and overflow reset to 100 ml, but does not specify bull stealing amounts, the post-cap reset, or all Party/Mayhem events. The full vendor rule text requires an AutoDarts login; a referenced Facebook explanation was not publicly accessible during this implementation. Those missing rules have not been invented or presented as official.
 
 ## Killer: a board built for four players
 
 Killer now has a responsive, original SVG dartboard with each player's number in their own colour. Four player cards show names, target numbers, three-hit KILLER progress and three lives. The active player and target are highlighted, and each pending dart previews its effect. On all devices, a compact input band follows the player cards and the board fills the remaining area below. Larger NUC screens show the player cards across the top and the largest board that fits below them. New matches use three hits to become Killer and three lives per player. Singles count once, doubles twice and triples three times. The winning dart ends play immediately. Saved six-letter matches retain their original rules.
 
-When creating an online dart lane, choose **4 in a Row**, **Killer**, **Zeeslag Darts**, **Dartgolf** or **Shanghai**, with two to four players. Invitations, the public lane list and the agreed starting player work for all five games. Killer synchronizes the initial number selection and each dart, skips eliminated players and shows the winner on every device. All participants need version 1.9.39 or newer to join Killer, and 1.9.40 or newer for the three new games. Existing 4 in a Row lanes remain compatible.
+When creating an online dart lane, choose **4 in a Row**, **Killer**, **Zeeslag Darts**, **Dartgolf**, **Shanghai** or **Vault Cracker**, with two to four players. Invitations, the public lane list and the agreed starting player work for all six games. Killer synchronizes the initial number selection and each dart, skips eliminated players and shows the winner on every device. All participants need version 1.9.39 or newer to join Killer, 1.9.40 or newer for Zeeslag/Golf/Shanghai, and 1.9.78 or newer for Vault Cracker. Existing 4 in a Row lanes remain compatible.
 
 ## All games and tutorial videos
 
-All fifteen games support up to four player seats, including **BOT 40** and **BOT 50**. Games that require opponents need at least two participants; a bot can fill a seat. Supported match games also offer temporary teams with up to five members each.
+All sixteen games support up to four player seats, including **BOT 40** and **BOT 50**. Games that require opponents need at least two participants; a bot can fill a seat. Supported match games also offer temporary teams with up to five members each.
 
-Every game has a written explanation and **Bekijk uitlegvideo** (Watch tutorial) in the new-match wizard. The player streams the Dutch narrated MP4 directly from GitHub, without first saving it to Downloads. Streaming needs internet access.
+Every game has a written explanation. The fifteen established games also have **Bekijk uitlegvideo** (Watch tutorial) in the new-match wizard; Vault Cracker currently has written instructions only. The video player streams the Dutch narrated MP4 directly from GitHub, without first saving it to Downloads. Streaming needs internet access.
 
 | Game | Objective | Tutorial MP4 |
 | --- | --- | --- |
@@ -126,6 +136,7 @@ Every game has a written explanation and **Bekijk uitlegvideo** (Watch tutorial)
 | Killer | Choose unique numbers, build KILLER and eliminate opponents. | [Killer](https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-Killer-uitleg.mp4) |
 | Bull / 41 | Alternate bull marks and scoring the part of a visit above 41. | [Bull / 41](https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-Bull-41-uitleg.mp4) |
 | 21 | Move through targets 1 to bull using singles, doubles and triples. | [21](https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-21-uitleg.mp4) |
+| Vault Cracker | Open five exact-total codes together or race with separate active-turn clocks. | Written instructions in the game wizard; video pending. |
 
 The [online darts tutorial](https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-Online-darten-uitleg.mp4) covers dart-lane creation and invitations.
 

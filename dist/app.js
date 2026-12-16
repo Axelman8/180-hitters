@@ -11,6 +11,8 @@ import './match-transfer.js';
 import './desktop-update.js';
 import {onlineSessionForNewMatch,leaveOnlineForNewMatch,prepareOnlineDart,replayOnlineMatch} from './online.js';
 import {newRematch} from './rematch.js';
+import {vaultDeadline,vaultRemaining,rebaseVaultClock,vaultNow} from './vault-rules.js';
+import {clockText} from './vault-view.js';
 import {rematchPrompt} from './rematch-dialog.js';
 import {renderLives,renderLivesSummary} from './ten-lives.js';
 import {matchSummary,renderLegTable} from './match-summary.js';
@@ -522,7 +524,9 @@ function laterTurns(){
 }
 async function commit(turn){try{
  if(future.length&&editTurn&&sameTurn(turn,editTurn)){await goForward();return;}
+ if(state.game==='vaultcracker'&&(historyNavigation||editTurn))turn={...turn,clockAt:editTurn?.clockAt??state.vaultTurnStartedAt};
  let updated=applyTurn(state,turn);
+ if(state.game==='vaultcracker'&&(historyNavigation||editTurn))updated=rebaseVaultClock(updated);
  if(botTicket&&updated.training121&&updated.phase==='leg')updated=nextLeg(updated);
  const latest=future[0]?.state;
  const browsing=state.game==='x01'&&future.length>0;
@@ -623,7 +627,7 @@ function recoverTurn(history){
  if(history?.labels){
   const labels=history.labels.match(/Buitenbull 50|Bull|Mis|[DT]?\d+/g)||[];
   const hits=labels.map(label=>label==='Mis'?makeDart(0):label==='Bull'?makeDart(25,2):label==='Buitenbull 50'?makeDart(25):makeDart(Number(label.replace(/^[DT]/,'')),label[0]==='D'?2:label[0]==='T'?3:1));
-  if(hits.length)return {hits};
+  if(hits.length)return {hits,...(Number.isSafeInteger(history?.input?.clockAt)?{clockAt:history.input.clockAt}:{})};
  }
  return history&&!history.bust?{score:history.score}:null;
 }
@@ -660,8 +664,8 @@ function showResult(){
  $('result-dialog').querySelector('#lives-summary')?.remove();
  $('result-dialog').querySelector('#game-report')?.remove();
  if(sonnyGameIds.includes(state.game)){
-  $('result-title').textContent=state.winner===null?'Gelijkspel':`${state.players[state.winner].name} wint ${sonnyGameNames[state.game]}!`;
-  $('result-text').textContent=state.game==='scram'?state.players.map(player=>`${player.name}: ${player.scramScore} punten`).join(' · '):state.game==='bull41'?state.players.map(player=>`${player.name}: ${player.bull41Score} punten`).join(' · '):['killer','seabattle'].includes(state.game)?'Alle andere spelers zijn uitgeschakeld.':state.game==='golf'?'De speler met de minste slagen wint.':state.game==='shanghai'?(state.shanghaiFinish?'Shanghai: single, dubbel en triple in dezelfde beurt!':'Hoogste totaalscore wint.'):state.players.map(player=>`${player.name}: ${player.twentyOneAdjusted} pijlen, ${player.twentyOneTriples} triples`).join(' · ');
+  $('result-title').textContent=state.game==='vaultcracker'&&state.vaultTeamWon?'Samen de kluis gekraakt!':state.game==='vaultcracker'&&['vault-timeout','vault-no-winner'].includes(state.reason)?'TIJD VERSTREKEN':state.winner===null?'Gelijkspel':`${state.players[state.winner].name} wint ${sonnyGameNames[state.game]}!`;
+  $('result-text').textContent=state.game==='vaultcracker'?(state.vaultTeamWon?'Alle vijf codes zijn gekraakt.':state.vaultMode==='collab'?`${state.vaultProgress} van 5 codes gekraakt.`:state.players.map(p=>`${p.name}: ${p.vaultProgress}/5 codes`).join(' · ')):state.game==='scram'?state.players.map(player=>`${player.name}: ${player.scramScore} punten`).join(' · '):state.game==='bull41'?state.players.map(player=>`${player.name}: ${player.bull41Score} punten`).join(' · '):['killer','seabattle'].includes(state.game)?'Alle andere spelers zijn uitgeschakeld.':state.game==='golf'?'De speler met de minste slagen wint.':state.game==='shanghai'?(state.shanghaiFinish?'Shanghai: single, dubbel en triple in dezelfde beurt!':'Hoogste totaalscore wint.'):state.players.map(player=>`${player.name}: ${player.twentyOneAdjusted} pijlen, ${player.twentyOneTriples} triples`).join(' · ');
   renderGameReport(state,$('result-dialog'));$('continue').textContent='Nieuwe partij';$('continue').classList.add('result-local-continue');$('finish-match').hidden=true;if(!$('result-dialog').open)$('result-dialog').showModal();return;
  }
  if(state.game==='fourinarow'){
@@ -761,6 +765,7 @@ function settings(){
  const training=$('game-type').value==='training',gotcha=training&&$('training-type').value==='gotcha',bobs=training&&$('training-type').value==='bobs27',x=$('game-type').value==='x01',four=$('game-type').value==='fourinarow',fourBot=four&&$('four-bot').value==='bot',sonny=sonnyGameIds.includes($('game-type').value),custom=four||sonny;
  if((training||custom)&&$('participant-mode').value==='teams'){$('participant-mode').value='individual';names();}
  $('participant-mode-label').hidden=training||custom;
+ for(const name of ['mode','level','minutes'])$('vault-'+name+'-label').hidden=$('game-type').value!=='vaultcracker';
  $('golf-holes-label').hidden=$('golf-scoring-label').hidden=$('game-type').value!=='golf';
  $('shanghai-rounds-label').hidden=$('game-type').value!=='shanghai';
  $('count-label').textContent=teamMode()?'Aantal teams':'Aantal spelers';
@@ -772,18 +777,19 @@ function settings(){
  $('gotcha-target-label').hidden=!gotcha;$('gotcha-out-label').hidden=!gotcha;
  $('training-label').hidden=!training;$('training-help').hidden=!training;
  $('training-help').textContent=training&&$('training-type').value==='tenlives'?'Hitters Challenge: Doubles of Triples van 20 t/m 10, daarna Bull (50). Raak: resterende pogingen plus 3. Mis je alle pogingen, dan ??n doel terug of op 20 ??n leven kwijt; daarna de volgende speler.':gotcha?'Gotcha: 2 tot 4 spelers beginnen op 0. Tel per pijl op naar de gekozen doelscore. Kies Straight-out, Double-out of Master-out. Gelijk aan een tegenstander? Die gaat naar 0. Te hoog, een ongeldige finish of 1 punt over bij Double/Master-out is bust: je eigen score gaat terug naar het begin van de beurt; eerdere Gotcha-treffers blijven staan.':bobs?"Bob's 27: 1 tot 4 spelers. Iedereen gooit drie pijlen op D1 t/m D20 en daarna Bull. Iedere treffer telt de dubbelwaarde erbij. Geen treffer trekt die waarde af. Bij 0 of lager valt die speler af.":'121: 1 tot 4 spelers, elk met een eigen niveau. Bij meerdere spelers wisselt de beurt na iedere drie darts; iedereen behoudt zijn eigen poging van maximaal negen darts. Dubbel-uit. Gelukt: +1 plus overgebleven darts. Niet gelukt: -1, minimaal 121. Een bust verbruikt de rest van je beurt.';
- $('count').querySelector('option[value="1"], option:first-child').disabled=gotcha||teamMode()||(four&&!fourBot)||(sonny&&!['twentyone','golf','shanghai'].includes($('game-type').value));
+ $('count').querySelector('option[value="1"], option:first-child').disabled=($('game-type').value==='vaultcracker'&&$('vault-mode').value==='battle')||gotcha||teamMode()||(four&&!fourBot)||(sonny&&!['twentyone','golf','shanghai','vaultcracker'].includes($('game-type').value));
  for(const id of ['match-mode','max-rounds','count','starter'])$(id).closest('label').hidden=(training||custom)&&!['count','starter'].includes(id);
  document.querySelector('.setup-help:not(#training-help)').hidden=training||custom;
  $('set-legs-label').hidden=training||custom||$('match-mode').value!=='sets';
  $('target-label').hidden=training||custom||$('match-mode').value==='off';
  $('target-text').textContent=$('match-mode').value==='sets'?'Sets nodig om te winnen':'Legs nodig om te winnen';
- if((gotcha||teamMode())&&Number($('count').value)<2){$('count').value='2';names();}
+ if((gotcha||teamMode()||$('game-type').value==='vaultcracker'&&$('vault-mode').value==='battle')&&Number($('count').value)<2){$('count').value='2';names();}
  if(four&&Number($('count').value)<2){$('count').value='2';names();}
- if(sonny&&!['twentyone','golf','shanghai'].includes($('game-type').value)&&Number($('count').value)<2){$('count').value='2';names();}
+ if(sonny&&!['twentyone','golf','shanghai','vaultcracker'].includes($('game-type').value)&&Number($('count').value)<2){$('count').value='2';names();}
 
 }
 
+$('vault-mode').onchange=settings;$('vault-level').onchange=settings;$('vault-minutes').onchange=settings;
 $('training-type').onchange=settings;$('four-bot').onchange=settings;$('game-type').onchange=settings;$('match-mode').onchange=settings;$('participant-mode').onchange=()=>{if(teamMode()&&Number($('count').value)<2)$('count').value='2';names();settings();};$('count').onchange=names;names();settings();
 let newMatchRequest=0,newMatchPreparing=false;
 async function prepareNewMatch(confirmReplacement){
@@ -834,6 +840,7 @@ function editCurrentMatch(){
  const training=!!state.training121||['gotcha','bobs27','tenlives'].includes(state.game);
  $('game-type').value=training?'training':state.game;
  if(training)$('training-type').value=state.training121?'121':state.game==='tenlives'?'tenlives':state.game;
+ $('vault-mode').value=state.vaultMode||'collab';$('vault-level').value=state.vaultLevel||'easy';$('vault-minutes').value=String(state.vaultMinutes||5);
  selectValue('golf-holes',state.golfHoles||9);$('golf-scoring').value=state.golfScoring||'best';selectValue('shanghai-rounds',state.shanghaiRounds||7);
  selectValue('start',state.start);selectValue('gotcha-target',state.start);
  $('in-mode').value=state.inMode||'single';$('out').value=state.out||'double';$('gotcha-out').value=state.out||'single';
@@ -912,12 +919,12 @@ $('setup-form').onsubmit=async e=>{
   training121:$('game-type').value==='training'&&$('training-type').value==='121',livesMode:$('lives-mode').value,
   fourSymbols:four?participantNameInputs().map((input,index)=>input.dataset.fourSymbol||fourPlayerSymbols[index]):null,previousFourBoard,
   game:$('game-type').value==='training'?($('training-type').value==='tenlives'?'tenlives':gotcha?'gotcha':bobs?'bobs27':'x01'):$('game-type').value,
-  golfHoles:Number($('golf-holes').value),golfScoring:$('golf-scoring').value,shanghaiRounds:Number($('shanghai-rounds').value),inMode:$('in-mode').value,scoring:$('scoring').value,matchMode:$('match-mode').value,legsPerSet:Number($('set-legs').value),bull:$('bull-mode').value,maxRounds:Number($('max-rounds').value),starter:Number($('starter').value)
+  vaultMode:$('vault-mode').value,vaultLevel:$('vault-level').value,vaultMinutes:Number($('vault-minutes').value),golfHoles:Number($('golf-holes').value),golfScoring:$('golf-scoring').value,shanghaiRounds:Number($('shanghai-rounds').value),inMode:$('in-mode').value,scoring:$('scoring').value,matchMode:$('match-mode').value,legsPerSet:Number($('set-legs').value),bull:$('bull-mode').value,maxRounds:Number($('max-rounds').value),starter:Number($('starter').value)
  });
  if(four)try{localStorage.setItem('180hitters.lastFourBoard',JSON.stringify(proposed.fourBoard));}catch{}
  proposed.teamMode=teamMode();if(proposed.teamMode)proposed.players=proposed.players.map((player,index)=>({...player,members:teams[index].members}));
  if(editingCurrentMatch){
-  const compatible=state.game===proposed.game&&state.start===proposed.start&&state.players.length===proposed.players.length&&!!state.training121===!!proposed.training121&&(state.livesMode||'double')===(proposed.livesMode||'double')&&state.starter===proposed.starter&&!!state.teamMode===!!proposed.teamMode;
+  const compatible=!(state.game==='vaultcracker'&&(state.vaultMode!==proposed.vaultMode||state.vaultLevel!==proposed.vaultLevel||state.vaultMinutes!==proposed.vaultMinutes))&&state.game===proposed.game&&state.start===proposed.start&&state.players.length===proposed.players.length&&!!state.training121===!!proposed.training121&&(state.livesMode||'double')===(proposed.livesMode||'double')&&state.starter===proposed.starter&&!!state.teamMode===!!proposed.teamMode;
   if(!compatible&&!confirm('Deze structurele wijziging kan niet op de bestaande scorestand worden toegepast. De partij blijft in hetzelfde scherm, maar scores, legs en geschiedenis beginnen opnieuw. Doorgaan?'))return;
   if(compatible){
    const renamed={};state.players.forEach((player,index)=>{renamed[player.name]=players[index];});
@@ -977,3 +984,16 @@ cameraControls(async event=>{
  }finally{busy=false;}
 });
 window.addEventListener('hitters-appearance',()=>{if($('setup').hidden)render();else applyGameAppearance(state);});
+
+// Only the clock text changes between darts. The board remains mounted.
+let vaultTimeoutBusy=false,vaultLastTimeout=0;
+function tickVaultClock(){
+ if(state?.game!=='vaultcracker')return;
+ const now=vaultNow(state),remaining=vaultRemaining(state,now);
+ for(const clock of document.querySelectorAll('[data-vault-clock]')){const text=clockText(remaining);if(clock.textContent!==text)clock.textContent=text;clock.classList.toggle('urgent',remaining<30000);}
+ if(state.phase!=='playing'||document.hidden||!ready||!canControl()||document.body.classList.contains('online-session')||historyNavigation||editTurn||editingPending||vaultTimeoutBusy||now-vaultLastTimeout<3000)return;
+ const deadline=vaultDeadline(state);if(deadline===null||now<deadline)return;
+ vaultTimeoutBusy=true;vaultLastTimeout=now;
+ void commit({hits:[...dartList],timeout:true,clockAt:now}).finally(()=>{vaultTimeoutBusy=false;});
+}
+setInterval(tickVaultClock,500);document.addEventListener('visibilitychange',tickVaultClock);

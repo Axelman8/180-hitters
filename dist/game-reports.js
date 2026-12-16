@@ -7,7 +7,7 @@ function annotatedTurns(state){
  return state.history.map((turn,historyIndex)=>{let index;if(Number.isInteger(turn.player))index=turn.player;else if(state.game==='bobs27'||state.training121)index=state.players.findIndex(player=>player.name===turn.name);else{const leg=turn.leg||1,visit=visits.get(leg)||0;index=mod(initialStarter+leg-1+visit,count);visits.set(leg,visit+1);}if(index<0)index=mod(initialStarter+(turn.leg||1)-1,count);return {...turn,playerIndex:index,historyIndex};});
 }
 const turnsByPlayer=(state,index)=>annotatedTurns(state).filter(turn=>turn.playerIndex===index);
-const gameName=state=>state.training121?'121':({x01:'X01',cricket:'Cricket',tactics:'Tactics',gotcha:'Gotcha',bobs27:"Bob's 27",fourinarow:'4 op een rij',scram:'Scram',killer:'Killer',bull41:'Bull / 41',twentyone:'21',seabattle:'Zeeslag Darts',golf:'Dartgolf',shanghai:'Shanghai'})[state.game]||'Partij';
+const gameName=state=>state.training121?'121':({x01:'X01',cricket:'Cricket',tactics:'Tactics',gotcha:'Gotcha',bobs27:"Bob's 27",fourinarow:'4 op een rij',scram:'Scram',killer:'Killer',bull41:'Bull / 41',twentyone:'21',seabattle:'Zeeslag Darts',golf:'Dartgolf',shanghai:'Shanghai',vaultcracker:'Vault Cracker'})[state.game]||'Partij';
 const time=value=>new Date(value||Date.now()).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
 const targetLabel=target=>target===25?'Bull':String(target);
 
@@ -79,8 +79,15 @@ function partyReport(state){
 }
 
 export function buildGameReport(state){
- const report=['seabattle','golf','shanghai'].includes(state.game)?partyReport(state):state.training121?training121Report(state):state.game==='bobs27'?bobsReport(state):state.game==='gotcha'?gotchaReport(state):state.game==='fourinarow'?fourInRowReport(state):['scram','killer','bull41','twentyone'].includes(state.game)?sonnyReport(state):['cricket','tactics'].includes(state.game)?cricketReport(state):x01Report(state);
+ const report=state.game==='vaultcracker'?vaultReport(state):['seabattle','golf','shanghai'].includes(state.game)?partyReport(state):state.training121?training121Report(state):state.game==='bobs27'?bobsReport(state):state.game==='gotcha'?gotchaReport(state):state.game==='fourinarow'?fourInRowReport(state):['scram','killer','bull41','twentyone'].includes(state.game)?sonnyReport(state):['cricket','tactics'].includes(state.game)?cricketReport(state):x01Report(state);
  return {...report,started:time(state.startedAt),ended:time(state.completedAt||Date.now()),totalDarts:state.history.reduce((n,turn)=>n+(turn.darts||0),0),game:gameName(state)};
+}
+function vaultReport(state){
+ const collab=state.vaultMode==='collab',count=p=>collab?p.vaultOpened.length:p.vaultProgress;
+ return {title:'Vault Cracker-overzicht',subtitle:collab?`${state.vaultProgress}/5 codes samen gekraakt`:'De snelste speler die alle vijf codes kraakt wint',
+  players:state.players.map((p,i)=>({name:p.name,stats:[['Codes gekraakt',String(count(p))],['Eigen speeltijd',`${(p.vaultElapsedMs/1000).toFixed(1)} s`],['Darts totaal',String(p.darts)],['Status',state.vaultTeamWon||i===state.winner?'Gewonnen':p.vaultTimedOut?'Tijd verstreken':p.vaultFinished?'Kluis geopend':'Kluis niet geopend']]})),
+  bars:[{title:'Codes gekraakt per speler',items:state.players.map(p=>({label:p.name,value:count(p),display:String(count(p))}))}],
+  headers:['Beurt','Speler','Code','Gegooid','Totaal','Uitkomst','Darts'],rows:state.history.map((t,i)=>[String(i+1),t.name,String(t.code),t.labels||'Geen darts',String(t.score),t.timeout?'Tijd verstreken':t.cracked?'Gekraakt':t.bust?'Te hoog':'Niet gekraakt',String(t.darts)])};
 }
 
 export function renderGameReport(state,dialog){

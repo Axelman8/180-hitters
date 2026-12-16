@@ -3,7 +3,7 @@
 import {svg,dartboard,playerColors} from './graphic-board.js';
 import {seaLog,turnPlayer} from './sea-log.js';
 import {fourSymbols} from './four-in-row.js';
-const titles={x01:'X01',cricket:'Cricket',tactics:'Tactics',gotcha:'Gotcha',bobs27:"Bob's 27",tenlives:'Hitters Challenge',fourinarow:'4 op een rij',killer:'Killer',seabattle:'Zeeslag Darts',golf:'Dartgolf',shanghai:'Shanghai',scram:'Scram',bull41:'Bull / 41',twentyone:'21'};
+const titles={x01:'X01',cricket:'Cricket',tactics:'Tactics',gotcha:'Gotcha',bobs27:"Bob's 27",tenlives:'Hitters Challenge',fourinarow:'4 op een rij',killer:'Killer',seabattle:'Zeeslag Darts',golf:'Dartgolf',shanghai:'Shanghai',vaultcracker:'Vault Cracker',scram:'Scram',bull41:'Bull / 41',twentyone:'21'};
 const color=i=>playerColors[i%playerColors.length];
 const box=(root,x,y,width,height,fill='#14242d',stroke='#2d4652')=>root.append(svg('rect',{x,y,width,height,rx:14,fill,stroke,'stroke-width':2}));
 function text(root,value,x,y,size=26,fill='#eaf4f7',attrs={}){
@@ -15,6 +15,7 @@ function text(root,value,x,y,size=26,fill='#eaf4f7',attrs={}){
 const centered=(root,value,x,y,size=26,fill='#eaf4f7',width=180)=>text(root,value,x,y,size,fill,{'text-anchor':'middle','data-width':width});
 const turns=(s,i)=>(s.history||[]).filter(t=>turnPlayer(s,t)===i);
 function result(s,p){
+ if(s.game==='vaultcracker')return `${s.vaultMode==='collab'?p.vaultOpened.length:p.vaultProgress} codes | ${(p.vaultElapsedMs/1000).toFixed(1)} s`;
  if(s.game==='killer')return `${p.killerNumber??'?'} | ${p.killerEliminated?'Uitgeschakeld':`${p.killerLives??3} levens`}`;
  if(s.game==='seabattle')return `${p.seaRemaining??0} levens | ${p.seaDamage||0} schade`;
  if(s.game==='tenlives')return `${p.lives??0} levens | ${p.livesTarget===25?'Bull':(s.livesMode==='triple'?'T':'D')+(p.livesTarget??20)}`;
@@ -67,6 +68,18 @@ function fleetBoards(root,s,y){
  });return y+Math.ceil(s.players.length/cols)*500;
 }
 function board(root,s,y){
+ if(s.game==='vaultcracker'){
+  const rows=s.vaultMode==='collab'?[null]:s.players;
+  for(const player of rows){
+   if(player){text(root,player.name,50,y+30,28,color(s.players.indexOf(player)));y+=45;}
+   s.vaultCodes.forEach((code,i)=>{const opened=player?i<player.vaultProgress:i<s.vaultProgress,x=40+i*200;
+    box(root,x+4,y,190,154,opened?'#244035':'#14242d',opened?'#c8f56a':'#d7b26a');
+    centered(root,code,x+100,y+70,58,opened?'#d9f9af':'#f3d48f',170);centered(root,opened?'GEKRAAKT':'DICHT',x+100,y+109,21,opened?'#c8f56a':'#c3d0da');
+    if(!player&&s.vaultOpenedBy[i])centered(root,s.players[s.vaultOpenedBy[i].player].name,x+100,y+138,20,color(s.vaultOpenedBy[i].player),170);
+   });y+=175;
+  }
+  return y;
+ }
  if(s.game==='fourinarow')return fourBoard(root,s,y);
  if(['cricket','tactics'].includes(s.game))return marksBoard(root,s,y);
  if(s.game==='seabattle')return fleetBoards(root,s,y);

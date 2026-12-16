@@ -14,7 +14,7 @@ export function fitPlayfield(value){
  document.body.classList.toggle('viewport-game',active);if(!active)return;
  game.dataset.layoutMatch=String(state.startedAt);
  game.dataset.hasHistory=String(!!state.history?.length);
- const kind=state.game==='killer'?'killer':['seabattle','golf','shanghai'].includes(state.game)?'party':['gotcha','cricket','tactics','bobs27'].includes(state.game)?'visual':state.game==='fourinarow'?'four':['scram','bull41','twentyone'].includes(state.game)?'sonny':state.game==='tenlives'?'lives':'x01';
+ const kind=state.game==='vaultcracker'?'vault':state.game==='killer'?'killer':['seabattle','golf','shanghai'].includes(state.game)?'party':['gotcha','cricket','tactics','bobs27'].includes(state.game)?'visual':state.game==='fourinarow'?'four':['scram','bull41','twentyone'].includes(state.game)?'sonny':state.game==='tenlives'?'lives':'x01';
  document.body.dataset.playfield=kind;
  document.body.classList.toggle('stage-input',document.body.classList.contains('remote-control')||!document.body.classList.contains('input-collapsed'));
  document.body.style.setProperty('--player-count',String(state.players.length));
