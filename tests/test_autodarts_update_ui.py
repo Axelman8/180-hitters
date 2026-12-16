@@ -16,14 +16,16 @@ with tempfile.TemporaryDirectory() as temp:
  fixture=(ROOT/'server.py').read_text(encoding='utf-8').replace('root = Path(__file__).parent','root = Path('+repr(str(ROOT))+')').replace('import sys\n','import sys\nsys.path.insert(0,'+repr(str(ROOT))+')\n')
  i=fixture.index('def desktop_environment():')
  fixture=fixture[:i]+'''_real_system_control=system_control
-_update={'available':True,'busy':False,'state':'idle','message':'Controleer AutoDarts.'}
+_update={'available':True,'busy':False,'state':'idle','selection':'auto','mode':'headless','message':'Controleer AutoDarts.'}
 _update_until=0
 def system_control(action):
     global _update_until
-    if action=='autodarts-check':_update.update(state='checked',installedVersion='2.1.1',latestVersion='3.0.1',updateAvailable=True)
-    elif action=='autodarts-update':_update_until=time.monotonic()+2;_update.update(state='installing',busy=True,message='AutoDarts installeren...')
+    if action.startswith('autodarts-check'):
+        selection=action.rsplit('-',1)[1] if action!='autodarts-check' else 'auto'
+        _update.update(state='checked',selection=selection,mode='desktop' if selection=='desktop' else 'headless',installedVersion='1.0.7' if selection=='desktop' else '2.1.1',latestVersion='3.0.1',updateAvailable=True)
+    elif action.startswith('autodarts-update'):_update_until=time.monotonic()+2;_update.update(state='installing',busy=True,message='AutoDarts installeren...')
     elif action!='autodarts-status':return _real_system_control(action)
-    if _update_until and time.monotonic()>=_update_until:_update.update(state='updated',busy=False,installedVersion='3.0.1',updateAvailable=False,message='Bijgewerkt. Controleer camera’s en kies Camera aan.')
+    if _update_until and time.monotonic()>=_update_until:_update_until=0;_update.update(state='restart-required' if _update['mode']=='desktop' else 'updated',busy=False,installedVersion='3.0.1',updateAvailable=False,message='Desktop-bestand gecontroleerd. Sluit het oude venster en open Autodarts Desktop via het Ubuntu-appmenu.' if _update['mode']=='desktop' else 'Bijgewerkt. Controleer cameras en kies Camera aan.')
     return dict(_update)
 def system_update_busy():return _update_until>time.monotonic()
 
@@ -46,6 +48,8 @@ def system_update_busy():return _update_until>time.monotonic()
    body={'mode':'install','revision':get()['revision']}
    assert page.request.post(BASE+'/api/autodarts/update',data=body).status==409
    assert page.request.post(BASE+'/api/system/action',data={'action':'autodarts-update'}).status==400
+   assert page.request.post(BASE+'/api/system/action',data={'action':'autodarts-update-desktop'}).status==400
+   assert page.request.post(BASE+'/api/autodarts/update',data={'mode':'check','installation':'/tmp/untrusted'}).status==400
    assert page.request.post(BASE+'/api/draft',data={'revision':get()['revision'],'owner':'fixture','seq':1,'hits':[{'number':20,'mult':1}],'entry':''}).ok
    assert page.request.post(BASE+'/api/autodarts/update',data={**body,'emptyBoardConfirmed':True}).status==409
    assert page.request.post(BASE+'/api/draft',data={'revision':get()['revision'],'owner':'fixture','seq':2,'hits':[],'entry':''}).ok
@@ -62,6 +66,16 @@ def system_update_busy():return _update_until>time.monotonic()
    assert blocked.status==409,(blocked.status,blocked.json(),mobile.locator('#autodarts-updater-status').inner_text())
    expect(mobile.locator('#autodarts-updater-status')).to_contain_text('Bijgewerkt',timeout=8000)
    assert not cam()['enabled'] and get()['match']==saved
+   mobile.locator('#autodarts-updater-installation').select_option('desktop')
+   expect(mobile.locator('#autodarts-updater-install')).to_be_disabled()
+   expect(mobile.locator('#autodarts-updater-empty')).not_to_be_checked()
+   mobile.locator('#autodarts-updater-check').click()
+   expect(mobile.locator('#autodarts-updater-versions')).to_contain_text('Desktop (programma)')
+   expect(mobile.locator('#autodarts-updater-versions')).to_contain_text('1.0.7')
+   mobile.locator('#autodarts-updater-empty').check();mobile.locator('#autodarts-updater-install').click()
+   expect(mobile.locator('#autodarts-updater-status')).to_contain_text('Ubuntu-appmenu',timeout=8000)
+   expect(mobile.locator('#autodarts-updater-versions')).to_contain_text('3.0.1')
+   assert get()['match']==saved
    for width,height in [(1920,1080),(1024,600),(393,852),(852,393)]:
     mobile.set_viewport_size({'width':width,'height':height});assert mobile.locator('#autodarts-updater-dialog').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
    mobile.locator('#autodarts-updater-close').click();expect(mobile.locator('#autodarts-updater-dialog')).to_be_hidden()

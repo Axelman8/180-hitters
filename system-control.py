@@ -130,7 +130,7 @@ def camera_software(setup=False):
                      stderr=subprocess.DEVNULL, start_new_session=True)
 
 
-def autodarts_updater(check_only=False, status_only=False):
+def autodarts_updater(check_only=False, status_only=False, installation='auto'):
     import fcntl
     account, environment = desktop_session(require_display=False)
     status_path = AUTODARTS_STATUS
@@ -143,7 +143,7 @@ def autodarts_updater(check_only=False, status_only=False):
             with os.fdopen(fd) as handle:
                 if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):raise ValueError()
                 data=json.loads(handle.read(64000))
-            allowed=('state','busy','message','time','installedVersion','latestVersion','mode','updateAvailable','backupAvailable','recovered')
+            allowed=('state','busy','message','time','installedVersion','latestVersion','mode','updateAvailable','backupAvailable','recovered','selection','runningVerified','activeVersion','restartRequired','repairRequired')
             value.update({key:data[key] for key in allowed if key in data})
         except (OSError,ValueError):pass
         if running:value['busy']=True
@@ -167,13 +167,14 @@ def autodarts_updater(check_only=False, status_only=False):
             if not stat.S_ISREG(os.fstat(fd).st_mode):raise RuntimeError('Ongeldig updater-statusbestand.')
             os.fchown(fd,account.pw_uid,account.pw_gid);os.fchmod(fd,0o644)
             import time
-            value={'state':'starting','busy':True,'time':int(time.time()),'message':'AutoDarts-updater op de NUC starten...'}
+            value={'state':'starting','busy':True,'selection':installation,'time':int(time.time()),'message':'AutoDarts-updater op de NUC starten...'}
             data=json.dumps(value).encode();os.pwrite(fd,data,0);os.ftruncate(fd,len(data))
         finally:os.close(fd)
         environment['PATH']=str(Path(account.pw_dir)/'.local/bin')+':/usr/local/bin:/usr/bin:/bin'
         command=['systemd-run','--quiet','--collect','--unit='+unit,'--uid='+account.pw_name,'--gid='+str(account.pw_gid)]
         command.extend('--setenv='+key+'='+value for key,value in environment.items())
         command.extend(['/usr/bin/python3',str(script)])
+        if installation!='auto':command.extend(['--installation',installation])
         if check_only:command.append('--check')
         subprocess.run(command,check=True,timeout=6,capture_output=True)
     finally:os.close(lock)
@@ -181,11 +182,16 @@ def autodarts_updater(check_only=False, status_only=False):
 
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'autodarts-check', 'autodarts-update', 'autodarts-status', 'apply-bluetooth-on', 'apply-bluetooth-off', 'apply-wifi-on', 'apply-wifi-off'):
+    updater_actions={
+        'autodarts-check':('auto',True),'autodarts-update':('auto',False),
+        'autodarts-check-desktop':('desktop',True),'autodarts-update-desktop':('desktop',False),
+        'autodarts-check-headless':('headless',True),'autodarts-update-headless':('headless',False)}
+    if len(sys.argv) != 2 or sys.argv[1] not in (*updater_actions,'status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'autodarts-status', 'apply-bluetooth-on', 'apply-bluetooth-off', 'apply-wifi-on', 'apply-wifi-off'):
         raise SystemExit('Ongeldige actie')
     action = sys.argv[1]
-    if action in ('autodarts-check','autodarts-update','autodarts-status'):
-        print(json.dumps(autodarts_updater(check_only=action=='autodarts-check',status_only=action=='autodarts-status')))
+    if action in updater_actions or action=='autodarts-status':
+        installation,check=updater_actions.get(action,('auto',False))
+        print(json.dumps(autodarts_updater(check_only=check,status_only=action=='autodarts-status',installation=installation)))
         return
     if action in ('camera-start', 'camera-setup'):
         camera_software(setup=action == 'camera-setup')

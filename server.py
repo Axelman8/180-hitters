@@ -232,7 +232,7 @@ def system_control(action):
             pass
     if os.name != 'posix' or not Path(helper).is_file():
         raise RuntimeError('NUC-bediening is nog niet geïnstalleerd.')
-    if action not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'autodarts-check', 'autodarts-update', 'autodarts-status'):
+    if action not in ('status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'autodarts-check', 'autodarts-update', 'autodarts-status', 'autodarts-check-desktop', 'autodarts-update-desktop', 'autodarts-check-headless', 'autodarts-update-headless'):
         raise ValueError('Ongeldige NUC-actie.')
     result = subprocess.run(['sudo', '-n', helper, action], capture_output=True, text=True,
                             timeout=15 if action in ('kiosk', 'windowed', 'kiosk-open') else 8)
@@ -1005,6 +1005,8 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                     with lock:
                         if not self.may_edit(incoming):return
                         if incoming.get('mode') not in ('check','install'):raise ValueError()
+                        installation=incoming.get('installation','auto')
+                        if installation not in ('auto','desktop','headless'):raise ValueError()
                         if incoming['mode']=='install':
                             if incoming.get('revision') != current['revision']:
                                 return self.reply(409, {'error':'De partij is gewijzigd. Controleer opnieuw.'})
@@ -1016,7 +1018,9 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                             if value.get('hits') or value.get('entry') or camera.pending or (camera.latest or {}).get('numThrows',0):
                                 return self.reply(409, {'error':'Maak het bord leeg en verwerk eerst de huidige worp.'})
                         try:
-                            result=system_control('autodarts-check' if incoming['mode']=='check' else 'autodarts-update')
+                            action='autodarts-check' if incoming['mode']=='check' else 'autodarts-update'
+                            if installation!='auto':action+='-'+installation
+                            result=system_control(action)
                             if incoming['mode']=='install':
                                 camera.configure(False,camera.recording,current['revision'])
                                 durable_json(camera_settings, {'recording':camera.recording,'enabled':False})
