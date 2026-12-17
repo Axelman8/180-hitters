@@ -31,3 +31,7 @@ html body #game #bot-status.bot-player-status strong b,html body #game #bot-stat
 html body #game #bot-status.bot-player-status strong small{margin:0;font-size:12px;line-height:1.2}
 html body[data-game=tenlives] #game #bot-status.bot-player-status>span{display:inline-block;padding:3px;min-width:32px;font-size:12px}
 @media(max-height:720px){html body #game .sea-cell{padding:1px}html body #game .sea-cell b{font-size:20px;line-height:1}html body #game .sea-cell .sea-cell-status{font-size:12px;line-height:1}html body:not(.remote-control) #game .sea-cell .sea-cell-status{font-size:18px}}
+
+/* Wrapped names and status text occupy separate rows with enough leading. */
+html body #game .sonny-players>article,html body #game .four-legend>article{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;row-gap:5px}
+html body #game .sonny-players>article>strong,html body #game .four-legend>article>strong{min-width:0;overflow-wrap:anywhere;line-height:1.2}
