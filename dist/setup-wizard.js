@@ -1,10 +1,10 @@
+import {onlineGameIds} from './online-games.js';
 import {fourSymbols} from './four-in-row.js';
 import {showOrdersRules} from './last-orders-help.js';
 import {gameIcon} from './game-icons.js';
 import {onlineFriendsState,refreshOnlineFriends,nucRosterLabel} from './player-rosters.js';
 const $=id=>document.getElementById(id);
 const games=[
- ['lastorders','Last Orders','Vul je glas en verzamel drie gouden doppen.','Wedstrijd','Eigen 180 Hitters-reglement: iedereen start op 0 ml. 170–200 ml verdient direct een dop en reset het glas naar 0; boven 200 ml wordt het 100 ml. Single bull geeft 25 ml en steelt maximaal 15 ml, bullseye 50 ml en maximaal 30 ml. Classic zonder gebeurtenissen, Party in oneven rondes en Mayhem iedere beurt. Drie doppen winnen direct.'],
  ['x01','X01','Van je startscore naar nul.','Wedstrijd','Begin op de gekozen startscore en speel precies naar nul. Kies zelf de beginregel, uitgooiregel, bullwaarde en partijvorm.'],
  ['cricket','Cricket','Sluit 15 t/m 20 en bull.','Wedstrijd','Raak 15, 16, 17, 18, 19, 20 en bull elk drie keer. Op een gesloten doel scoor je punten zolang een tegenstander dat doel nog niet heeft gesloten. Solo leveren extra treffers na het sluiten punten voor jezelf op, ook bij Cut Throat. Met No Score tel je alleen marks.'],
  ['tactics','Tactics','Sluit 10 t/m 20 en bull.','Wedstrijd','Raak 10 tot en met 20 en bull elk drie keer. Op een gesloten doel scoor je punten zolang een tegenstander dat doel nog niet heeft gesloten. Solo leveren extra treffers na het sluiten punten voor jezelf op, ook bij Cut Throat. Met No Score tel je alleen marks.'],
@@ -12,6 +12,7 @@ const games=[
  ['seabattle','Zeeslag Darts','Breng de verborgen vloten tot zinken.','Wedstrijd','Iedere speler heeft drie verborgen schepen met samen 14 levens op een raster van 1 tot 20. Elke pijl op een getal valt alle tegenstanders aan. Single doet 1 schade; dubbel en triple doen maximaal 2 schade aan een scheepsvak. Water en bull geven geen schade. De laatste vloot wint. De vlootknoppen bepalen alleen welk bord je bekijkt.'],
  ['golf','Dartgolf','Zo weinig mogelijk slagen op 9 of 18 holes.','Wedstrijd','Hole 1 is getal 1, enzovoort. Dubbel telt als 1 slag, triple als 2, single als 3 en een ander getal als 5. Kies beste pijl of laatste pijl. Bij laatste pijl mag je eerder stoppen. De laagste totaalscore wint; een gelijke stand blijft gelijkspel.'],
  ['vaultcracker','Vault Cracker','Vijf codes. Vijf minuten. Kraak de kluis.','Wedstrijd','Kraak vijf codes door per beurt precies het gevraagde totaal te gooien, met maximaal drie darts. Geen dubbel-uit nodig. Samenwerken: een gezamenlijke kluis en klok. Battle: ieder dezelfde codes en een eigen klok die tijdens de eigen beurt loopt; de snelste succesvolle poging wint. Kies de beveiliging en tijd.'],
+ ['lastorders','Last Orders','Vul je glas en verzamel drie gouden doppen.','Wedstrijd','Eigen 180 Hitters-reglement: iedereen start op 0 ml. 170–200 ml verdient direct een dop en reset het glas naar 0; boven 200 ml wordt het 100 ml. Single bull geeft 25 ml en steelt maximaal 15 ml, bullseye 50 ml en maximaal 30 ml. Classic zonder gebeurtenissen, Party in oneven rondes en Mayhem iedere beurt. Drie doppen winnen direct.'],
  ['shanghai','Shanghai','Scoor op het rondegetal of gooi Shanghai.','Wedstrijd','Iedere ronde richt iedereen op hetzelfde getal: 1 tot en met 7 of 20. Alleen dat getal scoort: single een keer, dubbel twee keer en triple drie keer. Single, dubbel en triple van het doel in dezelfde beurt wint direct. Anders wint de hoogste totaalscore; gelijkspel is mogelijk.'],
  ['scram','Scram','Stop doelen of scoor op open vakken.','Wedstrijd','Iedere speler krijgt een scoringsfase. De andere spelers stoppen om beurten doelen van 1 tot en met 20 en Bull; de scoorder krijgt alleen punten op doelen die nog open zijn. Hoogste totaalscore wint.'],
  ['killer','Killer','Word KILLER en schakel tegenstanders uit.','Wedstrijd','Kies eerst met één pijl een uniek eigen getal. Drie treffers op jouw getal maken je KILLER. Single telt 1, dubbel 2 en triple 3. Daarna ontneem je tegenstanders hun drie levens door hun getal te raken. De laatste speler wint direct.'],
@@ -22,7 +23,7 @@ const games=[
  ['tenlives','Hitters Challenge','20 t/m 10 en Bull. Bewaar je levens.','Training','Speel Doubles of Triples van 20 naar 10 en daarna Bull. Een treffer geeft extra pogingen; mis je het doel, dan ga je terug of verlies je een leven.'],
  ['bobs27',"Bob's 27",'Alle dubbels onder druk trainen.','Training','Start op 27 en gooi drie pijlen op iedere dubbel van D1 tot en met D20 en daarna Bull. Treffers tellen erbij; volledig missen trekt de dubbelwaarde af.']
 ];
-const onlineGames=new Set(['fourinarow','killer','seabattle','golf','shanghai','vaultcracker','lastorders']);
+const onlineGames=new Set(onlineGameIds);
 const gameVideos={
  seabattle:'180-Hitters-Zeeslag-Darts-uitleg.mp4',golf:'180-Hitters-Dartgolf-uitleg.mp4',shanghai:'180-Hitters-Shanghai-uitleg.mp4',
  x01:'180-Hitters-X01-uitleg.mp4',
@@ -195,7 +196,7 @@ function render(){
   const game=games.find(item=>item[0]===selected);
   content.append(el('p',game?.[4]||'','wizard-info wizard-game-description'));
   if(onlineGames.has(selected)){
-   const online=button('Online dartbaan maken',()=>document.dispatchEvent(new CustomEvent('open-online-for-game',{detail:{game:selected,options:{ordersMode:$('orders-mode').value,vaultMode:$('vault-mode').value,vaultLevel:$('vault-level').value,vaultMinutes:Number($('vault-minutes').value),golfHoles:Number($('golf-holes').value),golfScoring:$('golf-scoring').value,shanghaiRounds:Number($('shanghai-rounds').value)}}})),'wizard-online-start');online.id='wizard-online-start';content.append(online,el('p','Speel samen op afstand. Maak een dartbaan en nodig online vrienden uit.','wizard-online-note'));
+   const online=button('Online dartbaan maken',()=>document.dispatchEvent(new CustomEvent('open-online-for-game',{detail:{game:selected,options:{start:Number($('start').value),out:$('out').value,inMode:$('in-mode').value,scoring:$('scoring').value,matchMode:$('match-mode').value,target:Number($('legs').value),legsPerSet:Number($('set-legs').value),bull:$('bull-mode').value,maxRounds:Number($('max-rounds').value),ordersMode:$('orders-mode').value,vaultMode:$('vault-mode').value,vaultLevel:$('vault-level').value,vaultMinutes:Number($('vault-minutes').value),golfHoles:Number($('golf-holes').value),golfScoring:$('golf-scoring').value,shanghaiRounds:Number($('shanghai-rounds').value)}}})),'wizard-online-start');online.id='wizard-online-start';content.append(online,el('p','Speel samen op afstand. Maak een dartbaan en nodig online vrienden uit.','wizard-online-note'));
   }
   if(gameVideos[selected]){
    const video=el('a','▶ Bekijk uitlegvideo','wizard-video-link');

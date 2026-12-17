@@ -2,7 +2,7 @@
 
 Offline darts scoring and training for Android phones, Android tablets, Linux NUC displays and Windows. Developed by [Axelman8](https://github.com/axelman8).
 
-Play independently on your device or control a shared Linux NUC over Bluetooth. Local play needs no account, subscription, internet connection or cameras. Optional AutoDarts camera scoring and private online lanes for **4 in a Row, Killer, Zeeslag Darts, Dartgolf, Shanghai, Vault Cracker and Last Orders** are available. The app interface and narrated tutorial videos are currently in Dutch; repository documentation is in English.
+Play independently on your device or control a shared Linux NUC over Bluetooth. Local play needs no account, subscription, internet connection or cameras. Optional AutoDarts camera scoring and private online lanes for **X01, Cricket, Tactics, 4 in a Row, Killer, Zeeslag Darts, Dartgolf, Shanghai, Vault Cracker and Last Orders** are available. The app interface and narrated tutorial videos are currently in Dutch; repository documentation is in English.
 
 ## Downloads
 
@@ -95,7 +95,7 @@ Three new games support up to four players, BOT 40/50, camera scoring, saved rep
 - **Dartgolf** offers 9 or 18 holes. Double = 1 stroke, triple = 2, single = 3, other number/miss = 5. Choose best of three or last dart; with last dart, use **Hole afronden** to stop early. Fewest total strokes wins; equal totals are a draw. This is the [best/last-dart golf variant](https://thedarts.app/guides/golf-darts).
 - **Shanghai** offers rounds 1-7 or 1-20. Only the round's target scores. A single, double and triple of that target in one visit wins immediately; otherwise the highest total after all rounds wins. Equal totals are a draw. See [AutoDarts' Shanghai rules](https://docs.autodarts.com/game-modes/party/shanghai/).
 
-The game picker labels the seven supported online games **Online mogelijk**, and their settings screen includes **Online dartbaan maken**. That opens lane creation with the chosen game and settings; it does not create or invite anyone automatically. Online play needs internet and approved access. Local play and Bluetooth NUC control remain available without internet.
+The game picker labels the ten supported online games **Online mogelijk**, and their settings screen includes **Online dartbaan maken**. That opens lane creation with the chosen game and settings; it does not create or invite anyone automatically. Online play needs internet and approved access. Local play and Bluetooth NUC control remain available without internet.
 
 ## Vault Cracker
 
@@ -117,7 +117,9 @@ These are explicitly **180 Hitters rules**, including our own bull amounts, cap 
 
 Killer now has a responsive, original SVG dartboard with each player's number in their own colour. Four player cards show names, target numbers, three-hit KILLER progress and three lives. The active player and target are highlighted, and each pending dart previews its effect. On all devices, a compact input band follows the player cards and the board fills the remaining area below. Larger NUC screens show the player cards across the top and the largest board that fits below them. New matches use three hits to become Killer and three lives per player. Singles count once, doubles twice and triples three times. The winning dart ends play immediately. Saved six-letter matches retain their original rules.
 
-When creating an online dart lane, choose **4 in a Row**, **Killer**, **Zeeslag Darts**, **Dartgolf**, **Shanghai**, **Vault Cracker** or **Last Orders**, with two to four players. Invitations, the public lane list and the agreed starting player work for all seven games. Killer synchronizes the initial number selection and each dart, skips eliminated players and shows the winner on every device. All participants need version 1.9.39 or newer to join Killer, 1.9.40 or newer for Zeeslag/Golf/Shanghai, 1.9.79 or newer for Vault Cracker, and 1.9.81 or newer for Last Orders. Existing 4 in a Row lanes remain compatible.
+When creating an online dart lane, choose **X01**, **Cricket**, **Tactics**, **4 in a Row**, **Killer**, **Zeeslag Darts**, **Dartgolf**, **Shanghai**, **Vault Cracker** or **Last Orders**, with two to four players. Invitations, the public lane list and the agreed starting player work for all ten games. Killer synchronizes the initial number selection and each dart, skips eliminated players and shows the winner on every device. All participants need version 1.9.39 or newer to join Killer, 1.9.40 or newer for Zeeslag/Golf/Shanghai, 1.9.79 or newer for Vault Cracker, and 1.9.81 or newer for Last Orders. Existing 4 in a Row lanes remain compatible. X01, Cricket and Tactics require **1.9.82 or newer** on every participant. Online lanes use two to four individual human players; local BOTs and teams remain available for local matches. X01 retains start score, in/out rules and bull value. Cricket and Tactics retain Standard, Cut Throat and No Score. Legs, sets, free play and round limits are shared across the lane. Live darts and X01 total entry are visible to the opponent; only the active player can score. Either participant can advance a completed leg, once, for everyone.
+
+The picker starts with X01, Cricket and Tactics. Vault Cracker and Last Orders are adjacent. The online lane picker uses the same order. A phone or tablet paired to the NUC over Bluetooth can use the NUC?s internet connection for online lane actions; the local Bluetooth link itself does not require Wi-Fi.
 
 ## All games and tutorial videos
 

@@ -1,4 +1,7 @@
 import {initOrders} from '../../dist/last-orders-rules.js';
+import {onlineGameIds,classicOnlineIds} from '../../dist/online-games.js';
+import {newOnlineClassic} from '../../dist/classic-online.js';
+import {applyTurn,nextLeg} from '../../dist/engine.js';
 import {applySonnyTurn,newSonnyMatch} from '../../dist/sonny-games.js';
 import {vaultDeadline,applyVaultTurn} from '../../dist/vault-rules.js';
 import {partyIds,seaPublicMatch,resetSeaFleets,seaCell} from '../../dist/party-rules.js';
@@ -24,10 +27,10 @@ function code() {
 }
 
 function cleanMatch(value, allowFinished = true) {
-  const phases = allowFinished ? ['playing', 'won'] : ['playing'];
   const state = value?.state;
+  const phases = allowFinished ? (classicOnlineIds.includes(state?.game)?['playing','leg','won']:['playing','won']) : ['playing'];
   if (!value || typeof value !== 'object' || !Array.isArray(value.undo) || state?.version !== 2 ||
-      !['fourinarow', 'killer', 'vaultcracker', 'lastorders', ...partyIds].includes(state.game) || !Array.isArray(state.players) || state.players.length < 2 ||
+      !onlineGameIds.includes(state.game) || !Array.isArray(state.players) || state.players.length < 2 ||
       state.players.length > 4 || !phases.includes(state.phase) || !Array.isArray(state.history) ||
       new TextEncoder().encode(JSON.stringify(value)).length > 2_000_000) {
     throw new Error('Ongeldige online partij (kies een ondersteund spel met 2 tot 4 spelers).');
@@ -92,7 +95,7 @@ export default {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(incoming)
       }));
     }
-    const match = url.pathname.match(/^\/rooms\/([A-Z2-9]{6})(\/(join|leave|starter|draft|state|socket|close|reveal|rematch))?$/i);
+    const match = url.pathname.match(/^\/rooms\/([A-Z2-9]{6})(\/(join|leave|starter|draft|state|socket|close|reveal|rematch|next-leg|finish))?$/i);
     if (!match) return response({ error: 'Onbekend verzoek.' }, 404);
     const roomCode = match[1].toUpperCase();
     const id = env.ROOMS.idFromName(roomCode);
@@ -146,6 +149,7 @@ export class DartRoom {
         const name = String(incoming.name || '').trim().slice(0, 24);
         if (!name) throw new Error('Vul jouw naam in.');
         const match = cleanMatch(incoming.match, false);
+        if(classicOnlineIds.includes(match.state.game)){const previous=match.state;match.state=newOnlineClassic(previous.players.map(p=>p.name),{...previous,starter:0});match.undo=[];}
         if (match.state.game === 'seabattle') resetSeaFleets(match.state);
         if (match.state.history.length || match.state.game === 'killer' && (match.state.killerStage !== 'assigning' || match.state.players.some(player => player.killerNumber !== null))) throw new Error('Maak een nieuwe partij voor deze dartbaan.');
         if(match.state.game==='lastorders'){const previous=match.state;match.state=newSonnyMatch(previous.players.map(p=>p.name),'lastorders',0,{ordersMode:previous.ordersMode});match.undo=[];}
@@ -232,11 +236,27 @@ export class DartRoom {
           if (incoming.revision !== current.revision) return response({ error: 'De partij is intussen gewijzigd. Open de actuele partij.' }, 409);
           if (current.match.state.phase !== 'won' || !current.keys.every(Boolean)) return response({ error: 'Rond eerst de partij af met alle spelers aanwezig.' }, 409);
           current.match = { state: newRematch(current.match.state, incoming.starter), undo: [] };
+          if(classicOnlineIds.includes(current.match.state.game))current.match.state.onlineClassic=true;
           if(current.match.state.game==='vaultcracker')current.match.state.vaultOnline=true;
           current.starter = incoming.starter; current.started = true;
           current.draft = null; current.seaReveals = {}; current.revision++;
           await this.save(current); await this.updateLobby(current); await this.broadcast(current);
           return response(this.public(current, role));
+        });
+      }
+      if(request.method==='POST'&&['/next-leg','/finish'].includes(url.pathname)){
+        const incoming=await request.json();
+        return await this.state.blockConcurrencyWhile(async()=>{
+          const current=await this.load(),role=current?playerRole(current,incoming.key):-1;
+          if(role<0)return response({error:'Partijcode of sleutel is ongeldig.'},404);
+          const state=current.match.state;
+          if(incoming.revision!==current.revision||incoming.startedAt!==state.startedAt||incoming.leg!==state.leg)return response(this.public(current,role),409);
+          if(!classicOnlineIds.includes(state.game)||!current.started||!current.keys.every(Boolean)||state.phase!=='leg')throw Error('Rond eerst de huidige leg af met alle spelers aanwezig.');
+          let next;
+          if(url.pathname==='/next-leg')next=nextLeg(state);
+          else{if(state.matchMode!=='off')throw Error('Deze partij eindigt automatisch na het gekozen aantal legs of sets.');next={...structuredClone(state),phase:'won',winner:null,completedAt:Date.now()};}
+          current.match={state:next,undo:[]};current.draft=null;current.revision++;
+          await this.save(current);await this.updateLobby(current);await this.broadcast(current);return response(this.public(current,role));
         });
       }
       if (request.method === 'POST' && url.pathname === '/reveal') {
@@ -255,18 +275,23 @@ export class DartRoom {
       }
       if (request.method === 'POST' && url.pathname === '/draft') {
         const incoming = await request.json();
+        const apply=async()=>{
+        const room=await this.load();if(!room)return response({error:'De dartbaan bestaat niet meer.'},404);
         const role = playerRole(room, incoming.key);
         if (role < 0) return response({ error: 'Partijcode of sleutel is ongeldig.' }, 404);
         if(await this.expireVault(room))return response(this.public(room,role),409);
         if (!room.started || !room.keys.every(Boolean)) return response({ error: 'De partij is nog niet gestart.' }, 409);
         if (room.match.state.phase !== 'playing') return response({ error: 'De partij is afgelopen.' }, 409);
         if (room.match.state.active !== role) return response({ error: 'De tegenstander is aan de beurt.' }, 403);
+        if(classicOnlineIds.includes(room.match.state.game)&&incoming.revision!==room.revision)return response(this.public(room,role),409);
         const seq = incoming.seq, hits = incoming.hits;
+        const entry=incoming.entry??'';
+        if(typeof entry!=='string'||entry.length>3||!/^[0-9]*$/.test(entry)||entry&&(room.match.state.game!=='x01'||hits?.length))throw Error('Ongeldige live beurtscore.');
         if (!Number.isSafeInteger(seq) || seq < 0 || !Array.isArray(hits) || hits.length > 3) throw new Error('Ongeldige live worp.');
         const cleanHits = hits.map((hit, index) => {
           const number = hit?.number, mult = hit?.mult, cell = hit?.cell ?? null;
           if (!Number.isInteger(number) || ![0, ...Array.from({ length: 20 }, (_, index) => index + 1), 25].includes(number) ||
-              ![1, 2, 3].includes(mult) || (number === 25 && mult === 3) ||
+              ![1, 2, 3].includes(mult) || (number === 25 && mult === 3) || (number===0&&mult!==1) ||
               !(cell === null || Number.isInteger(cell) && cell >= 0 && cell < 25)) throw new Error('Ongeldige pijl in live worp.');
           let seaShips;
           if (room.match.state.game === 'seabattle' && number >= 1 && number <= 20) {
@@ -277,9 +302,11 @@ export class DartRoom {
         });
         if (room.draft?.role === role && seq <= room.draft.seq) return response(this.public(room, role));
         if (room.match.state.game === 'seabattle') for (const slot of Object.keys(room.seaReveals || {})) if (Number(slot) >= hits.length) delete room.seaReveals[slot];
-        room.draft = { role, seq, hits: cleanHits };
+        room.draft = { role, seq, hits: cleanHits, ...(room.match.state.game==='x01'?{entry}:{}) };
         await this.save(room); await this.broadcast(room);
         return response(this.public(room, role));
+        };
+        return await (classicOnlineIds.includes(room.match.state.game)?this.state.blockConcurrencyWhile(apply):apply());
       }
       if (request.method === 'POST' && url.pathname === '/leave') {
         const incoming = await request.json();
@@ -294,20 +321,28 @@ export class DartRoom {
       }
       if (request.method === 'POST' && url.pathname === '/state') {
         const incoming = await request.json();
+        const apply=async()=>{
+        const room=await this.load();if(!room)return response({error:'De dartbaan bestaat niet meer.'},404);
         const role = playerRole(room, incoming.key);
         if (role < 0) return response({ error: 'Partijcode of sleutel is ongeldig.' }, 404);
         if(await this.expireVault(room))return response(this.public(room,role),409);
         if (!room.started || !room.keys.every(Boolean)) return response({ error: 'Wacht tot alle spelers aanwezig zijn en de startspeler is gekozen.' }, 409);
         if (incoming.revision !== room.revision) return response(this.public(room, role), 409);
         const next = cleanMatch(incoming.match), old = room.match.state, state = next.state;
+        if(classicOnlineIds.includes(old.game)&&old.phase!=='playing')return response({error:'De leg is al afgelopen. Kies de volgende leg.'},409);
         if (old.active !== role) return response({ error: 'De tegenstander is aan de beurt.' }, 403);
         if (state.game !== old.game || state.players.length !== old.players.length) throw new Error('Spel en spelersaantal mogen tijdens de partij niet wijzigen.');
         if (state.history.length !== old.history.length + 1 || !same(state.history.slice(0, -1), old.history) ||
-            state.history.at(-1)?.player !== role || !same(state.fourBoard, old.fourBoard) ||
+            (classicOnlineIds.includes(old.game)?state.history.at(-1)?.name!==old.players[role].name:state.history.at(-1)?.player!==role) || !same(state.fourBoard, old.fourBoard) ||
             !same(state.players.map(player => player.name), old.players.map(player => player.name))) {
           throw new Error('Alleen één nieuwe eigen beurt mag worden verzonden.');
         }
-        if (old.game === 'killer' || old.game==='vaultcracker' || old.game==='lastorders' || partyIds.includes(old.game)) {
+        if(classicOnlineIds.includes(old.game)){
+          const expected=applyTurn(old,state.history.at(-1)?.input||{});
+          if(expected.phase==='won'&&Number.isSafeInteger(state.completedAt)&&state.completedAt>0)expected.completedAt=state.completedAt;
+          if(!same(expected,state))throw Error('De beurt komt niet overeen met de spelregels.');
+          next.state=expected;next.undo=[];
+        }else if (old.game === 'killer' || old.game==='vaultcracker' || old.game==='lastorders' || partyIds.includes(old.game)) {
           const input=state.history.at(-1)?.input||{};
           const expected = applySonnyTurn(old,old.game==='vaultcracker'?{...input,clockAt:Date.now()}:input);
           if (old.game!=='vaultcracker'&&expected.phase === 'won' && Number.isSafeInteger(state.completedAt) && state.completedAt > 0) expected.completedAt = state.completedAt;
@@ -330,6 +365,8 @@ export class DartRoom {
         room.match = next; room.draft = null; room.seaReveals = {}; room.revision++;
         await this.save(room); await this.updateLobby(room); await this.broadcast(room);
         return response(this.public(room, role));
+        };
+        return await (classicOnlineIds.includes(room.match.state.game)?this.state.blockConcurrencyWhile(apply):apply());
       }
       if (request.method === 'POST' && url.pathname === '/close') {
         const incoming = await request.json();
@@ -390,7 +427,7 @@ export class Lobby {
       if (!/^[A-Z2-9]{6}$/.test(incoming.code || '')) return response({ error: 'Ongeldige dartbaan.' }, 400);
       if (incoming.action === 'remove' || incoming.public === false) delete rooms[incoming.code];
       else rooms[incoming.code] = { code: incoming.code, host: String(incoming.host || 'Onbekend').slice(0, 24),
-        joined: Number(incoming.joined) || 0, capacity: Number(incoming.capacity) || 2, game: ['killer','vaultcracker','lastorders', ...partyIds].includes(incoming.game) ? incoming.game : 'fourinarow', updated: now };
+        joined: Number(incoming.joined) || 0, capacity: Number(incoming.capacity) || 2, game: onlineGameIds.includes(incoming.game) ? incoming.game : 'fourinarow', updated: now };
       await this.state.storage.put('rooms', rooms);
       return response({ ok: true });
     }

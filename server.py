@@ -23,6 +23,24 @@ STORAGE_RESERVE = 50 * 1024 * 1024
 CURRENT_SCREEN_ORIENTATION = None
 
 
+def online_import_valid(incoming, online):
+    marker = incoming.get('onlineSync') or {}
+    return (online['active'] and isinstance(marker, dict)
+            and marker.get('code') == online['code'] and marker.get('key') == online['key']
+            and type(marker.get('revision')) is int and marker['revision'] >= online['remoteRevision'])
+
+
+def online_classic_write_allowed(before, after, online, imported=False):
+    if not online['active'] or before.get('game') not in ('x01','cricket','tactics') or imported:
+        return True
+    if before == after:
+        return True
+    old, new = before.get('history', []), after.get('history', [])
+    return (online['ready'] and before.get('phase') == 'playing' and before.get('active') == online['role']
+            and before.get('startedAt') == after.get('startedAt') and len(new) == len(old)+1
+            and new[:-1] == old and before.get('game') == after.get('game'))
+
+
 def camera_bull_corner_choice(state, previous, hits):
     """Only resolving a detected single bull may retain later camera events."""
     before = (previous or {}).get('hits') or []
@@ -893,7 +911,7 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                 if not 0 <= length <= 256: return self.reply(413, {'error':'Verzoek te groot'})
                 self.rfile.read(length)
                 return self.camera_proxy(self.path.removeprefix('/api/camera'), 'POST')
-            if self.path not in ('/api/autodarts/update', '/api/bot/claim', '/api/autoscoring', '/api/autoscoring/reset', '/api/autoscoring/calibrate', '/api/autoscoring/apply', '/api/match-transfer', '/api/match-restore', '/api/match/discard', '/api/matches/delete', '/api/matches/resume', '/api/controller', '/api/setup', '/api/display', '/api/display/orientation', '/api/venue', '/api/state', '/api/draft', '/api/players', '/api/mobile-players', '/api/kiosk/open', '/api/kiosk/mode', '/api/mouse', '/api/network/switch', '/api/network/add', '/api/system/action', '/api/update/check', '/api/online/tunnel', '/api/online/local'):
+            if self.path not in ('/api/autodarts/update', '/api/bot/claim', '/api/autoscoring', '/api/autoscoring/reset', '/api/autoscoring/calibrate', '/api/autoscoring/apply', '/api/match-transfer', '/api/match-restore', '/api/match/discard', '/api/matches/delete', '/api/matches/resume', '/api/controller', '/api/setup', '/api/display', '/api/display/orientation', '/api/venue', '/api/state', '/api/draft', '/api/players', '/api/mobile-players', '/api/kiosk/open', '/api/kiosk/mode', '/api/mouse', '/api/network/switch', '/api/network/add', '/api/system/action', '/api/update/check', '/api/online/tunnel', '/api/online/local', '/api/online/relay'):
                 return self.reply(404, {'error': 'Onbekend verzoek'})
             origin = self.headers.get('Origin')
             if origin and urlsplit(origin).netloc != self.headers.get('Host'):
@@ -905,6 +923,26 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                 if not 0 < length <= 10000000:
                     return self.reply(413, {'error': 'Partij te groot'})
                 incoming = json.loads(self.rfile.read(length))
+                if self.path == '/api/online/relay':
+                    # Paired Bluetooth controllers use the NUC's internet. This
+                    # forwards only the fixed 180 Hitters relay, never arbitrary URLs.
+                    if self.client_address[0] not in ('127.0.0.1','::1') and self.headers.get('X-Darts-Control') != CONTROL_TOKEN:
+                        return self.reply(403, {'error':'Koppel eerst met de NUC.'})
+                    relay_path, method = incoming.get('path',''), incoming.get('method','GET')
+                    if not re.fullmatch(r'/(?:lobby|rooms(?:/[A-Z2-9]{6}(?:/(?:join|leave|starter|draft|state|close|reveal|rematch|next-leg|finish))?)?)(?:\?key=[A-Za-z0-9_%.-]+)?', relay_path) or method not in ('GET','POST'):
+                        raise ValueError()
+                    body = incoming.get('body')
+                    if method == 'POST' and not isinstance(body,dict): raise ValueError()
+                    request = Request('https://180-hitters-online.180-hitters-online.workers.dev'+relay_path,
+                                      data=json.dumps(body).encode() if method == 'POST' else None,
+                                      headers={'Content-Type':'application/json','X-Club-Token':str(incoming.get('token',''))},method=method)
+                    try:
+                        with urlopen(request,timeout=8) as response:
+                            return self.reply(response.status,json.loads(response.read(2000001)))
+                    except HTTPError as error:
+                        return self.reply(error.code,json.loads(error.read(2000001)))
+                    except (URLError,TimeoutError):
+                        return self.reply(502,{'error':'De NUC kan de online dartbaan niet bereiken. Controleer de internetverbinding van de NUC.'})
                 if self.path == '/api/online/tunnel':
                     if self.client_address[0] not in ('127.0.0.1','::1') and self.headers.get('X-Darts-Control') != CONTROL_TOKEN:
                         return self.reply(403, {'error':'Online hosten kan alleen vanaf de NUC of gekoppelde app.'})
@@ -1363,6 +1401,10 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                         if not self.may_edit(incoming): return
                         if not self.bot_ticket_valid(incoming): return
                         state = (current['match'] or {}).get('state', {})
+                        if (online_local['active'] and state.get('game') in ('x01','cricket','tactics')
+                                and not online_import_valid(incoming,online_local)
+                                and (not online_local['ready'] or state.get('active') != online_local['role'])):
+                            return self.reply(403,{'error':'De tegenstander is aan de beurt.'})
                         choice = incoming.get('bullChoice')
                         if choice is not None:
                             previous = (draft['value'] or {}).get('hits') or []
@@ -1434,6 +1476,8 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                     if current['match'] is None and self.client_address[0] not in ('127.0.0.1', '::1'):
                         return self.reply(403, {'error': 'Start de eerste partij op het NUC-scherm'})
                     previous = current.get('match')
+                    if not online_classic_write_allowed((previous or {}).get('state',{}),state,online_local,online_import_valid(incoming,online_local)):
+                        return self.reply(403,{'error':'Deze wijziging kan alleen via de online dartbaan. Wacht op jouw beurt of verlaat eerst de dartbaan.'})
                     previous_started = (previous or {}).get('state', {}).get('startedAt')
                     incoming_started = state.get('startedAt')
                     if previous and previous_started != incoming_started:

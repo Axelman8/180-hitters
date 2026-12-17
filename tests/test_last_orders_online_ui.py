@@ -48,6 +48,7 @@ with tempfile.TemporaryDirectory() as temp:
      page.locator('.navigation-category[data-menu="online"]').click()
     host,guest=pages
     def data(i):return pages[i].request.get(f'http://127.0.0.1:{PORTS[i]}/api/state').json()['match']['state']
+    host.wait_for_function("document.getElementById('online-host-open')");assert not errors,errors
     host.locator('#online-host-open').click();host.locator('#online-game').select_option('lastorders')
     expect(host.locator('#online-orders-mode')).to_be_visible();host.locator('#online-orders-mode').select_option('mayhem');host.locator('#online-host').click()
     expect(host.locator('#online-code')).to_have_text(re.compile('[A-Z2-9]{6}'));code=host.locator('#online-code').inner_text()

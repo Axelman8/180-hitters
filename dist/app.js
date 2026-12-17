@@ -9,7 +9,7 @@ import {cameraControls} from './autoscoring.js';
 import {applyCameraEvent} from './autoscoring-rules.js';
 import './match-transfer.js';
 import './desktop-update.js';
-import {onlineSessionForNewMatch,leaveOnlineForNewMatch,prepareOnlineDart,replayOnlineMatch} from './online.js';
+import {onlineSessionForNewMatch,leaveOnlineForNewMatch,prepareOnlineDart,replayOnlineMatch,onlineTurnAllowed,advanceOnlineLeg} from './online.js';
 import {newRematch} from './rematch.js';
 import {vaultDeadline,vaultRemaining,rebaseVaultClock,vaultNow} from './vault-rules.js';
 import {clockText} from './vault-view.js';
@@ -80,7 +80,7 @@ let botTicket=null;
 const draftOwner=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let sharedDraft=null,draftSequence=0,draftWrites=0;
 async function publishDraft(){
- if(!state||state.phase!=='playing'||!ready||busy)return;
+ if(!state||state.phase!=='playing'||!ready||busy||!onlineTurnAllowed(state))return;
  const payload={revision,owner:draftOwner,seq:++draftSequence,hits:dartList.map(({number,mult,cell,label,needsBullCorner,seaShips})=>({number,mult,cell,label,...(needsBullCorner?{needsBullCorner:true}:{}),...(seaShips?{seaShips}:{})})),entry:mode==='total'&&!cricket()?entry:'',...(botTicket?{_bot:botTicket}:{})};
  document.dispatchEvent(new CustomEvent('dart-draft-changed',{detail:payload}));
  draftWrites++;
@@ -123,14 +123,14 @@ function receive(data){
  restore(data.match);cache();
  for(const d of document.querySelectorAll('dialog[open]'))if(!d.classList.contains('app-dialog')&&!d.classList.contains('online-dialog')&&!['new-match-dialog','connection-health-dialog','matches-dialog','matches-report-dialog','header-menu','autoscoring-dialog','players-dialog','network-dialog','layout-dialog','transfer-dialog','desktop-update-dialog'].includes(d.id))d.close();
  resetInput();restoreTurnInput();render();
- document.dispatchEvent(new Event('match-synchronized'));
+ document.dispatchEvent(new CustomEvent('match-synchronized',{detail:confirmed}));
 }
 // The online relay already knows the final state before the regular local
 // polling cycle sees its new revision. Show the shared winner screen directly
 // on both devices, while the saved local state remains the source of truth.
 document.addEventListener('online-match-finished',event=>{
  const match=event.detail;
- if(!match?.state||match.state.phase!=='won')return;
+ if(!match?.state||!['won','leg'].includes(match.state.phase))return;
  celebrateScore(confirmed,match);
  restore(match);confirmed=match;cache();resetInput();render();
 });
@@ -146,7 +146,7 @@ async function persist(keepModeOverride=false,restoredTurn=null){
   if(res.status===409){receive(data);connection(true,connectedLabel);message('Een ander apparaat heeft de partij gewijzigd. Controleer de stand en voer je beurt opnieuw in.');return false;}
   if(!res.ok)throw Error(data.error||'Opslaan mislukt');
   if(!data.match?.historyNavigation)celebrateScore(confirmed,data.match);
-  revision=data.revision;confirmed=data.match;sharedDraft=null;cache();connection(true,savedLabel);document.dispatchEvent(new Event('match-persisted'));return true;
+  revision=data.revision;confirmed=data.match;sharedDraft=null;cache();connection(true,savedLabel);document.dispatchEvent(new CustomEvent('match-persisted',{detail:confirmed}));return true;
  }catch(e){restore(confirmed);resetInput();render();connection(false,'Geen bevestiging van NUC - wacht op verbinding');message('Controleer de stand zodra de verbinding terug is voordat je opnieuw invoert.');return false;}
  finally{busy=false;}
 }
@@ -165,7 +165,7 @@ async function synchronize(){
    document.dispatchEvent(new CustomEvent('dart-draft-observed',{detail:draft}));
    const hits=draft?draft.hits||[]:editTurn?.hits||[];
    const nextEntry=draft?draft.entry||'':editTurn&&!editTurn.hits?String(editTurn.score??0):'';
-   if(entry!==nextEntry){entry=nextEntry;renderInput();}
+   if(nextEntry&&mode!=='total'&&state?.game==='x01')setMode('total');if(entry!==nextEntry){entry=nextEntry;renderInput();}
    const next=['fourinarow','seabattle'].includes(state?.game)?structuredClone(hits):hits.map(d=>makeDart(d.number,d.mult));
    if(JSON.stringify(next)!==JSON.stringify(dartList)){
     sharedDraft=null;dartList=next;multiplier=1;
@@ -522,7 +522,7 @@ function laterTurns(){
   return {input:recoverTurn(record),player:before?.active??(matches.length===1?matches[0]:-1),leg:record.leg,name:record.name,description:record.labels||String(record.score)};
  });
 }
-async function commit(turn){try{
+async function commit(turn){if(!onlineTurnAllowed(state)){message('De tegenstander is aan de beurt.');return;}try{
  if(future.length&&editTurn&&sameTurn(turn,editTurn)){await goForward();return;}
  if(state.game==='vaultcracker'&&(historyNavigation||editTurn))turn={...turn,clockAt:editTurn?.clockAt??state.vaultTurnStartedAt};
  let updated=applyTurn(state,turn);
@@ -595,8 +595,8 @@ function totalSubmit(){
  }
  commit(totalTurn(score));
 }
-function addDigit(d){if(entry.length>=3)return;entry=(entry==='0'?'':entry)+d;message();renderInput();publishDraft();}
-function addDart(n,m){const dart=makeDart(n,m);if(n===25&&m===1&&state?.game==='x01'&&state.bull==='50/50')dart.label='Buitenbull 50';if(replaceCorrectionDart(dart))return;if(dartList.length===3){message('Drie pijlen ingevuld. Bevestig je beurt.');return;}dartList.push(dart);multiplier=1;message();renderInput();
+function addDigit(d){if(!onlineTurnAllowed(state))return;if(entry.length>=3)return;entry=(entry==='0'?'':entry)+d;message();renderInput();publishDraft();}
+function addDart(n,m){if(!onlineTurnAllowed(state))return;const dart=makeDart(n,m);if(n===25&&m===1&&state?.game==='x01'&&state.bull==='50/50')dart.label='Buitenbull 50';if(replaceCorrectionDart(dart))return;if(dartList.length===3){message('Drie pijlen ingevuld. Bevestig je beurt.');return;}dartList.push(dart);multiplier=1;message();renderInput();
  const preview=state.game==='bobs27'?previewBobs27(state,dartList):state.game==='gotcha'?previewGotcha(state,dartList):cricket()?previewCricket(state,dartList):previewTurn(state,dartList);
  if(mode==='dart'&&(dartList.length===3||preview.bust||preview.finished)){void commit({hits:[...dartList]});}else publishDraft();
 }
@@ -702,10 +702,10 @@ function showResult(){
  $('continue').textContent=state.phase==='won'?'Nieuwe partij →':'Volgende leg →';$('continue').classList.toggle('result-local-continue',state.phase==='won');$('finish-match').hidden=state.matchMode!=='off'||state.phase==='won';
  if(!$('result-dialog').open)$('result-dialog').showModal();
 }
-$('continue').onclick=async()=>{$('result-dialog').close();if(state.phase==='won')showSetup();else{state=nextLeg(state);if(!await persist())return;resetInput();render();}};
+$('continue').onclick=async()=>{if(state.phase==='won'){$('result-dialog').close();showSetup();return;}const button=$('continue');button.disabled=true;try{const online=await advanceOnlineLeg(state);if(online){await synchronize();$('result-dialog').close();resetInput();render();return;}state=nextLeg(state);if(!await persist())return;$('result-dialog').close();resetInput();render();}catch(error){$('result-text').textContent=error.message;}finally{button.disabled=false;}};
 $('result-undo').onclick=()=>{$('result-dialog').close();$('undo').click();};
 $('result-later').onclick=()=>{resultDismissedOffline=!ready;$('result-dialog').close();if(resultDismissedOffline)message('Het legvenster opent opnieuw zodra de verbinding met de NUC terug is.');};
-$('finish-match').onclick=async()=>{state={...state,phase:'won',winner:null};if(!await persist())return;$('result-dialog').close();showSetup();};
+$('finish-match').onclick=async()=>{const button=$('finish-match');button.disabled=true;try{const online=await advanceOnlineLeg(state,true);if(online){await synchronize();render();return;}state={...state,phase:'won',winner:null};if(!await persist())return;$('result-dialog').close();showSetup();}catch(error){$('result-text').textContent=error.message;}finally{button.disabled=false;}};
 const replayPrompt=rematchPrompt({current:()=>state,back:()=>{if(state&&state.phase!=='playing')showResult();},start:async(previous,starter)=>{
  if(busy)throw Error('Wacht tot de partij is opgeslagen en probeer opnieuw.');
  if(!canControl()&&!await takeControl())throw Error('Bediening overnemen is niet gelukt. Herstel de verbinding en probeer opnieuw.');

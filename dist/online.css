@@ -37,3 +37,7 @@
 .online-starter #online-starter-options button{background:#20313b;border-color:var(--line);color:#eef4f4}
 .online-starter #online-starter-options button:hover{background:#304638;border-color:var(--accent)}
 @media(max-width:600px){#online-dialog,#online-club-invite-dialog,#online-invitations-dialog,#online-video-dialog,#club-dialog{width:calc(100vw - 24px);max-height:calc(100dvh - 24px);padding:16px 18px 20px;border-radius:20px}.online-dialog h2,#club-dialog h2{font-size:24px}.online-form-grid,.online-dialog #online-host-controls{grid-template-columns:1fr}.online-dialog fieldset,#club-dialog>section,#club-dialog>details{padding:14px}.online-dialog .online-lobby{max-height:30dvh}.online-dialog .online-lobby-heading{align-items:stretch;flex-direction:column}.online-dialog .online-lobby-room{align-items:stretch;flex-direction:column}.online-dialog .online-lobby-room>button{width:100%}}
+
+body.online-waiting[data-game=x01] .scoring,body.online-waiting[data-game=cricket] .scoring,body.online-waiting[data-game=tactics] .scoring{pointer-events:none;opacity:.65}
+
+body.online-waiting[data-game=cricket] .graphic-compact-buttons,body.online-waiting[data-game=tactics] .graphic-compact-buttons,body.online-waiting[data-game=cricket] .visual-arena [role=button],body.online-waiting[data-game=tactics] .visual-arena [role=button],body.online-waiting[data-game=cricket] .graphic-mark-target,body.online-waiting[data-game=tactics] .graphic-mark-target{pointer-events:none;opacity:.65}

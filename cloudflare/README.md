@@ -1,7 +1,7 @@
 # 180 Hitters Online
 
 This Cloudflare Worker provides private, temporary online dart lanes for the
-180 Hitters Four in a Row, Killer, Zeeslag Darts, Dartgolf and Shanghai games. Each lane is backed by a SQLite Durable Object,
+180 Hitters X01, Cricket, Tactics, Four in a Row, Killer, Zeeslag Darts, Dartgolf, Shanghai, Vault Cracker and Last Orders games. Each lane is backed by a SQLite Durable Object,
 uses unguessable player keys, validates turn ownership on the server and
 broadcasts state changes through hibernatable WebSockets.
 
@@ -71,3 +71,11 @@ visit, dart slot and hidden fleet; repeated requests are idempotent. Full fleets
 are revealed after the match ends. WebSocket messages are filtered for each
 player role, and tests cover privacy, per-dart updates and complete games with
 two, three and four players.
+
+## Classic online matches (1.9.82+)
+
+X01, Cricket and Tactics use the same local rule engine, with two to four individual human players. Creation validates settings and generates fresh player scores. Every score submission is replayed against the authoritative state; active-role and revision checks reject stale or forged visits. X01 supports live total entry and per-dart entry, opening/finishing rules and bull values. Cricket/Tactics support Standard, Cut Throat and No Score.
+
+Legs, sets, free play and round limits retain their local behavior. `/next-leg` and `/finish` serialize leg transitions and broadcast the result to every participant. Classic score and draft submissions are also serialized so concurrent inputs cannot replace a completed visit. Either participant may advance a completed leg. The NUC's `/api/online/relay` forwards approved lane actions for paired Bluetooth controllers to this fixed service, allowing the controller to use the NUC's internet connection.
+
+Run `node test/classic-online.mjs` for protocol and concurrency checks, and `python tests/test_classic_online_ui.py` from the repository root for two independent app screens and a paired controller. Tests create isolated local lanes only.
