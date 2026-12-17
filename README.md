@@ -125,6 +125,8 @@ Our independently designed Last Orders variant supports two to four players, BOT
 
 These are explicitly **180 Hitters rules**, including our own bull amounts, cap reset and events. They are not represented as the official AutoDarts rules. Event selection is stored and replayable, and the online relay verifies each visit from its authoritative state. Every online participant needs **1.9.81 or newer**. The original glass artwork, live volume/cap display, end-of-game report, shared final-board image and rematches use the common app features. A narrated Last Orders video has not been added yet.
 
+The active Last Orders event and its instruction use three times the previous text size. Compact screens show equivalent short instructions; the full rulebook stays available from the golden-cap button. Compact visit captions reclaim space for the glasses, and the keypad adapts to folding screens. Very small portrait screens scroll instead of clipping the enlarged text or input.
+
 ## Killer: a board built for four players
 
 Killer now has a responsive, original SVG dartboard with each player's number in their own colour. Four player cards show names, target numbers, three-hit KILLER progress and three lives. The active player and target are highlighted, and each pending dart previews its effect. On all devices, a compact input band follows the player cards and the board fills the remaining area below. Larger NUC screens show the player cards across the top and the largest board that fits below them. New matches use three hits to become Killer and three lives per player. Singles count once, doubles twice and triples three times. The winning dart ends play immediately. Saved six-letter matches retain their original rules.

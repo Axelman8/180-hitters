@@ -46,7 +46,11 @@ with tempfile.TemporaryDirectory() as temp:
     arena=page.locator('.orders-arena').bounding_box();controls=page.locator('.orders-controls').bounding_box();assert arena and controls
     assert arena['x']+arena['width']<=controls['x']+1 or controls['x']+controls['width']<=arena['x']+1 or arena['y']+arena['height']<=controls['y']+1 or controls['y']+controls['height']<=arena['y']+1,(width,height,arena,controls)
     for selector in ['.orders-heading','.orders-players','.orders-event','.orders-controls']:
-     box=page.locator(selector).bounding_box();assert box['y']>=-1 and box['y']+box['height']<=height+1,(width,height,selector,box)
+     box=page.locator(selector).bounding_box()
+     if width>360 or height>720:assert box['y']>=-1 and box['y']+box['height']<=height+1,(width,height,selector,box)
+    # Three-times-larger rule text stays readable on the smallest portrait
+    # screens; their page scrolls to the full input instead of clipping it.
+    if width<=360 and height<=720:page.locator('.orders-controls').scroll_into_view_if_needed()
     covered=page.locator('.orders-numbers button').evaluate_all('buttons=>buttons.filter(e=>{const r=e.getBoundingClientRect(),top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !top||e!==top&&!e.contains(top);}).map(e=>e.textContent)');assert not covered,(width,height,covered)
     if width in (393,1920):page.screenshot(path=str(ROOT/f'.repair-check/orders-{width}.png'))
    page.set_viewport_size({'width':393,'height':852});page.evaluate("window.__ordersGlass=document.querySelector('.orders-glass-svg')")

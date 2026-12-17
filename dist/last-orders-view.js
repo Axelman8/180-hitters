@@ -3,6 +3,18 @@ import {renderDartSlots} from './dart-editor.js';
 import {node,button,svg,playerColors} from './graphic-board.js';
 import {ordersModes,ordersEvent,ordersMinimum,previewOrders,ordersAutoCommit} from './last-orders-rules.js';
 import {showOrdersRules} from './last-orders-help.js';
+// Short, equivalent instructions keep the large type readable on small screens.
+// The full explanation remains on wide displays and in the rulebook.
+const compactInstructions={
+ happy:'Basisscore ×2; daarna bier stelen.',half:'Halve basisscore, omlaag afgerond.',
+ extra:'Eerste raak: +20 ml. MIS telt niet.',singles:'Alleen singles en sB tellen.',
+ double:'Dubbel (ook BB): +20 ml.',triple:'Triple: +30 ml.',
+ frozen:'Pijl 1 telt niet; daarna normaal.',leak:'Vóór pijl 1: tot 20 ml uit je glas.',
+ swap:'Ruil vóór pijl 1 met het volste glas. Doppen blijven.',
+ net:'Eerste overflow: 140 ml, daarna 100 ml.',explode:'Overflow: je glas gaat naar 0 ml.',
+ steal:'sB steelt tot 30 ml; BB tot 60 ml.',fair:'Bull: 25/50 ml, geen bier stelen.',
+ splash:'Elke schenking: tot 5 ml van elke tegenstander.',last:'Dop bij 150–200 ml.'
+};
 export function ordersGlass(volume,index,name,minimum=170){
  const image=svg('svg',{viewBox:'0 0 220 380',role:'img','aria-label':`${name}: ${volume} milliliter`,class:'orders-glass-svg'}),id='orders-drink-'+index,clip='orders-inside-'+index;
  const defs=svg('defs'),gradient=svg('linearGradient',{id});for(const [offset,color] of [[0,'#b87e20'],[.35,'#f3bb4a'],[.62,'#fbe39a'],[1,'#be852a']])gradient.append(svg('stop',{offset,'stop-color':color}));defs.append(gradient);const mask=svg('clipPath',{id:clip});mask.append(svg('rect',{x:27,y:53,width:130,height:279,rx:13}));defs.append(mask);image.append(defs);
@@ -19,7 +31,9 @@ export function renderOrders(liveRoot,state,hits,actions){
  const heading=node('div',undefined,'orders-heading'),title=node('div');title.append(node('h2','LAST ORDERS'),node('p',`180 Hitters-regels · ${ordersModes[state.ordersMode]} · Ronde ${state.round}`));
  const goal=button(`${minimum}–200 ml`,showOrdersRules,'orders-goal orders-rules-open');goal.setAttribute('aria-label','Open het volledige 180 Hitters-reglement');goal.prepend(node('small','GOUDEN DOP'));heading.append(title,goal);root.append(heading);
  const players=node('div',undefined,'orders-players');state.players.forEach((p,index)=>{const card=node('article',undefined,'orders-player'+(index===actor?' active':''));card.style.setProperty('--player-color',playerColors[index]);card.append(node('strong',p.name));const caps=node('div',undefined,'orders-caps');caps.setAttribute('aria-label',`${shown.players[index].ordersCaps} van 3 gouden doppen`);for(let n=0;n<3;n++)caps.append(node('span',String(n+1),'orders-cap'+(n<shown.players[index].ordersCaps?' won':'')));card.append(caps);players.append(card);});root.append(players);
- const notice=node('div',undefined,'orders-event');notice.append(node('strong',event?.name||'Classic — gewoon darten'),node('span',event?.description||'Vul je glas en verzamel als eerste drie gouden doppen.'));
+ const notice=node('div',undefined,'orders-event'),description=event?.description||'Vul je glas en verzamel als eerste drie gouden doppen.';
+ notice.append(node('strong',(event?.name||'Classic')+':'),node('span',description,'orders-event-full'),node('span',compactInstructions[event?.id]||'Vul je glas; als eerste 3 doppen.','orders-event-short'));
+ notice.title=description;
  if(state.ordersOpening?.kind==='leak')notice.append(node('small',`${state.players[actor].name}: ${state.ordersOpening.amount} ml gelekt voor de eerste pijl.`));
  if(state.ordersOpening?.kind==='swap')notice.append(node('small',`${state.players[actor].name} en ${state.players[state.ordersOpening.victim].name} hebben hun inhoud gewisseld.`));
  root.append(notice);
