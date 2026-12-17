@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as temp:
   time.sleep(.8)
   with sync_playwright() as p:
    browser=p.chromium.launch();page=browser.new_page(viewport={'width':393,'height':852},has_touch=True);page.set_default_timeout(5000);errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
-   page.add_init_script("localStorage.setItem('180hitters.club.v1',"+json.dumps(json.dumps({'accessToken':'fixture','member':{'name':'Axel','status':'approved'}}))+")")
+   page.add_init_script("localStorage.setItem('180hitters.club.v1',"+json.dumps(json.dumps({'accessToken':'fixture','device':{'id':'fixture-device-0123456789','kind':'mobiel','name':'Testapparaat'},'member':{'name':'Axel','status':'approved'}}))+")")
    page.add_init_script(BRIDGE);page.route('https://180-hitters-online.180-hitters-online.workers.dev/**',lambda route:route.fulfill(json={'players':[],'invitations':[],'member':{'name':'Axel','status':'approved'}}))
    if ASSETS:
     def assets(route):

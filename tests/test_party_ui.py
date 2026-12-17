@@ -76,7 +76,7 @@ with tempfile.TemporaryDirectory() as temp:
    nuc.close();print('PASS NUC: all seven boards use the available screen width',flush=True)
    # The game picker explicitly labels exactly the five supported online games.
    picker=browser.new_page(viewport={'width':393,'height':852})
-   picker.add_init_script("localStorage.setItem('180hitters.club.v1',JSON.stringify({accessToken:'fixture',member:{name:'Test',status:'approved'}}))")
+   picker.add_init_script("localStorage.setItem('180hitters.club.v1',JSON.stringify({accessToken:'fixture',device:{id:'fixture-device-0123456789',kind:'mobiel',name:'Testapparaat'},member:{name:'Test',status:'approved'}}))")
    picker.route('https://180-hitters-online.180-hitters-online.workers.dev/club/**',lambda route:route.fulfill(json={'member':{'name':'Test','status':'approved'},'invitations':[],'players':[]}))
    picker.goto(URL+'/?remote=1');picker.locator('[data-menu="play"].navigation-category').click();picker.locator('#settings').click();expect(picker.locator('#new-match-dialog')).to_be_visible();picker.locator('#new-match-confirm').click()
    expect(picker.locator('.wizard-game')).to_have_count(15)

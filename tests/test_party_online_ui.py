@@ -25,7 +25,7 @@ with tempfile.TemporaryDirectory() as temp:
             for i in range(2):
                 page=browser.new_page(viewport={'width':393,'height':852});pages.append(page)
                 page.on('pageerror',lambda error:(errors.append(str(error)),print('BROWSER ERROR:',error,flush=True)))
-                page.add_init_script("localStorage.setItem('180hitters.club.v1',"+json.dumps(json.dumps({'accessToken':'fixture','member':{'name':['Axel','Leen'][i],'status':'approved'}}))+")")
+                page.add_init_script("localStorage.setItem('180hitters.club.v1',"+json.dumps(json.dumps({'accessToken':'fixture','device':{'id':'fixture-device-0123456789','kind':'mobiel','name':'Testapparaat'},'member':{'name':['Axel','Leen'][i],'status':'approved'}}))+")")
                 page.route('**/online.js',lambda route:route.fulfill(content_type='text/javascript',body=(ROOT/'dist/online.js').read_text(encoding='utf-8').replace('https://180-hitters-online.180-hitters-online.workers.dev',BASE)))
                 page.route('https://180-hitters-online.180-hitters-online.workers.dev/club/**',lambda route,request,name=['Axel','Leen'][i]:route.fulfill(json={'invitations':[],'players':[],'member':{'name':name,'status':'approved'}}))
                 page.goto(f'http://127.0.0.1:{8890+i}/?remote=1')

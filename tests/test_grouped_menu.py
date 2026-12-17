@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as tmp:
             for width,height in [(320,740),(393,852),(600,960),(852,393),(1080,1920)]:
                 page=browser.new_page(viewport={'width':width,'height':height})
                 errors=[];page.on('pageerror',lambda error:errors.append(str(error)))
-                page.add_init_script("""window.DartsAndroid={isLocalMode:()=>true,getConnectionInfo:()=>JSON.stringify({mode:'local',versionName:'test'}),chooseMode:()=>window.modeChosen=true,checkForUpdate:()=>window.updateChosen=true};localStorage.setItem('180hitters.club.v1',JSON.stringify({accessToken:'test-access',member:{name:'Axel',status:'approved'}}));""")
+                page.add_init_script("""window.DartsAndroid={isLocalMode:()=>true,getConnectionInfo:()=>JSON.stringify({mode:'local',versionName:'test'}),chooseMode:()=>window.modeChosen=true,checkForUpdate:()=>window.updateChosen=true};localStorage.setItem('180hitters.club.v1',JSON.stringify({accessToken:'test-access',device:{id:'fixture-device-0123456789',kind:'mobiel',name:'Testapparaat'},member:{name:'Axel',status:'approved'}}));""")
                 page.route('**/club/status',lambda route:route.fulfill(json={'member':{'name':'Axel','status':'approved'},'accessToken':'test-access'},headers={'Access-Control-Allow-Origin':'*'}))
                 page.route('**/club/invitations',lambda route:route.fulfill(json={'invitations':[]},headers={'Access-Control-Allow-Origin':'*'}))
                 page.route('**/lobby',lambda route:route.fulfill(json={'rooms':[]},headers={'Access-Control-Allow-Origin':'*'}))

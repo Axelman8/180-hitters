@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory() as temp:
     for i,name in enumerate(['Axel','Leen']):
      page=browser.new_page(viewport={'width':393,'height':852},has_touch=True);pages.append(page);page.set_default_timeout(10000)
      page.on('pageerror',lambda error:errors.append(str(error)))
-     page.add_init_script("localStorage.setItem('180hitters.club.v1',"+json.dumps(json.dumps({'accessToken':'fixture','member':{'name':name,'status':'approved'}}))+")")
+     page.add_init_script("localStorage.setItem('180hitters.club.v1',"+json.dumps(json.dumps({'accessToken':'fixture','device':{'id':'fixture-device-0123456789','kind':'mobiel','name':'Testapparaat'},'member':{'name':name,'status':'approved'}}))+")")
      page.route('**/online.js',lambda route:route.fulfill(content_type='text/javascript',body=(ROOT/'dist/online.js').read_text(encoding='utf-8').replace(CENTRAL,RELAY)))
      page.route(CENTRAL+'/club/**',lambda route,request,name=name:route.fulfill(json={'players':[],'invitations':[],'member':{'name':name,'status':'approved'}}))
      page.goto(f'http://127.0.0.1:{PORTS[i]}/?remote=1')

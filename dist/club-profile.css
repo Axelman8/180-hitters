@@ -3,7 +3,7 @@
 .club-device-row>span{min-width:0;overflow-wrap:anywhere}.club-device-row small{display:block;color:var(--muted);font-size:13px;margin-top:4px;line-height:1.4}
 .club-device-row button{min-height:44px;flex-shrink:0}.club-fields{display:grid;grid-template-columns:1fr 2fr;gap:10px}
 #club-pair-code-box{margin-top:12px;padding:14px;background:var(--bg);border:1px solid var(--accent);border-radius:12px;text-align:center}
-#club-pair-code{display:block;font-size:clamp(28px,6vw,42px);letter-spacing:.08em;color:var(--accent);user-select:all;overflow-wrap:anywhere}
+#club-pair-code{display:block;font-size:32px;font-size:clamp(28px,6vw,42px);letter-spacing:.08em;color:var(--accent);user-select:all;overflow-wrap:anywhere}
 #club-pair-input{text-transform:uppercase;letter-spacing:.1em}
 #club-profile-sections small{line-height:1.4}#club-profile-sections p{line-height:1.45}#club-status{overflow-wrap:anywhere}
 @media(max-width:600px){.club-device-row{align-items:stretch;flex-direction:column}.club-fields{grid-template-columns:1fr}.club-dialog section{padding:10px}}
