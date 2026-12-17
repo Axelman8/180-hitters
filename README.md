@@ -97,6 +97,12 @@ Three new games support up to four players, BOT 40/50, camera scoring, saved rep
 
 The game picker labels the ten supported online games **Online mogelijk**, and their settings screen includes **Online dartbaan maken**. That opens lane creation with the chosen game and settings; it does not create or invite anyone automatically. Online play needs internet and approved access. Local play and Bluetooth NUC control remain available without internet.
 
+## Android connection recovery
+
+Bluetooth connection loss keeps device menus, local screens and the connection-mode chooser responsive. Status checks never wait for a Bluetooth read, pending connection attempts can be cancelled, and remote requests have a bounded queue. Choose **NUC & verbinding** to reconnect or switch to local play. Failed remote actions are not automatically replayed; recovery retrieves the NUC's current match before score input resumes.
+
+Android JSON requests preserve UTF-8 player names and symbols. The NUC repairs decorative markers damaged by older Android versions, including undo/redo snapshots, without changing scores or history. The original current-match file is retained as `match-before-symbol-repair.json` before the repair is saved.
+
 ## NUC kiosk controls
 
 Under **NUC & verbinding**, **Kioskmodus verlaten** opens the dedicated browser with desktop/mouse controls; **Kioskmodus starten** restores kiosk mode. The same browser profile and saved games are retained. The Linux installer includes `wmctrl` to apply the actual fullscreen/maximized window state when Chromium does not honor its startup flags. The controls refresh their status when opened, keep errors visible in the menu and allow retrying a failed request.

@@ -47,6 +47,24 @@ with tempfile.TemporaryDirectory() as tmp:
     expect(page.locator('#nuc-recovery')).to_be_visible()
     expect(page.locator('#mode-status')).to_have_class(re.compile('controller-inactive'))
     page.request.post(base+'/api/controller',data={'id':'other-device-0123456789','takeover':True})
+    # Device navigation and closing NUC dialogs must remain usable offline,
+    # including when the score-input guards have disabled the current match.
+    page.route('**/api/system/status',lambda route:route.fulfill(status=503,json={'error':'NUC offline'}))
+    page.locator('#toggle-toolbar').click()
+    page.locator('.navigation-category[data-menu="nuc"]').click()
+    page.locator('#bluetooth-open').click()
+    expect(page.locator('#bluetooth-dialog')).to_be_visible()
+    page.locator('#bluetooth-close').click()
+    expect(page.locator('#bluetooth-dialog')).not_to_be_visible()
+    if not tablet:
+     page.locator('#connection-health').click()
+     expect(page.locator('#connection-health-dialog')).to_be_visible()
+     page.locator('#connection-change').click()
+     assert page.evaluate('window.modeChosen===true')
+     page.locator('#connection-health-close').click()
+     expect(page.locator('#connection-health-dialog')).not_to_be_visible()
+    page.locator('#navigation-back').click()
+    page.locator('#navigation-close').click()
     if not tablet:
      page.expose_function('simulatedRepair',lambda:offline.__setitem__(0,False))
      page.evaluate('()=>{window.DartsAndroid.repairConnection=()=>{window.repairs++;window.simulatedRepair();};}')
@@ -60,6 +78,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert (bool(connects) if tablet else page.evaluate('window.repairs')==1)
     assert get()['match']['state']==state
     assert get()['control']['owner']==page.evaluate("sessionStorage.getItem('darts.controller')")
+    page.evaluate('window.modeChosen=false')
     # Bluetooth disabled gives a useful action instead of claiming recovery.
     config['bluetoothEnabled']=False;page.evaluate('window.testConnection.bluetoothEnabled=false')
     page.request.post(base+'/api/controller',data={'id':'other-device-0123456789','takeover':True})

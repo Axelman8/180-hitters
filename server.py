@@ -23,6 +23,35 @@ STORAGE_RESERVE = 50 * 1024 * 1024
 CURRENT_SCREEN_ORIENTATION = None
 
 
+def repair_match_symbols(match):
+    """Repair only display markers damaged by old Android ASCII decoding."""
+    if not isinstance(match, dict): return False
+    symbols = ('\u25cb', '\u00d7', '\u25b3', '\u25a1')
+    states = [match.get('state')]
+    states.extend(match.get('undo') or [])
+    states.extend(item.get('state') for item in match.get('future') or [] if isinstance(item, dict))
+    changed = False
+    for state in states:
+        if not isinstance(state, dict) or not isinstance(state.get('players'), list): continue
+        for field in ('sonnySymbol', 'fourSymbol'):
+            used = {p.get(field) for p in state['players'] if isinstance(p, dict) and isinstance(p.get(field), str) and p.get(field) in symbols}
+            for index, player in enumerate(state['players']):
+                if not isinstance(player, dict): continue
+                value = player.get(field)
+                if isinstance(value, str) and ('\ufffd' in value or len(value) > 8):
+                    preferred = symbols[index % 4]
+                    player[field] = preferred if preferred not in used else next((s for s in symbols if s not in used), preferred)
+                    used.add(player[field]); changed = True
+        chosen = state.get('fourSymbols')
+        if isinstance(chosen, list):
+            for index, value in enumerate(chosen):
+                if isinstance(value, str) and ('\ufffd' in value or len(value) > 8):
+                    player = state['players'][index] if index < len(state['players']) else {}
+                    chosen[index] = player.get('fourSymbol', symbols[index % 4]) if isinstance(player, dict) else symbols[index % 4]
+                    changed = True
+    return changed
+
+
 def online_import_valid(incoming, online):
     marker = incoming.get('onlineSync') or {}
     return (online['active'] and isinstance(marker, dict)
@@ -82,7 +111,9 @@ class MatchLibrary:
         if not isinstance(game_id, str) or not re.fullmatch('[a-f0-9]{32}', game_id):
             raise ValueError('Ongeldige partij.')
         if self.is_deleted(game_id): raise FileNotFoundError('Partij is verwijderd.')
-        return json.loads((self.directory / (game_id + '.json')).read_text(encoding='utf-8'))
+        value = json.loads((self.directory / (game_id + '.json')).read_text(encoding='utf-8'))
+        repair_match_symbols(value.get('match'))
+        return value
 
     def is_deleted(self, game_id):
         return bool(game_id and re.fullmatch('[a-f0-9]{32}', game_id) and
@@ -604,6 +635,7 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
         match = incoming.get('match')
         if not isinstance(match, dict) or not isinstance(match.get('undo'), list):
             raise ValueError('Ongeldige partij')
+        repair_match_symbols(match)
         if library.is_deleted(library.identity(match)): raise ValueError('Deze partij is verwijderd.')
         state = match.get('state')
         if not isinstance(state, dict) or state.get('version') != 2 or state.get('game') not in ('x01','cricket','tactics','gotcha','bobs27','tenlives','fourinarow','scram','killer','bull41','twentyone','seabattle','golf','shanghai','vaultcracker','lastorders'):
@@ -628,6 +660,13 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
     last_kiosk = 0
     if path.exists():
         current = json.loads(path.read_text(encoding='utf-8'))
+        if repair_match_symbols(current.get('match')):
+            backup = path.with_name(path.stem + '-before-symbol-repair.json')
+            if not backup.exists(): durable_json(backup, json.loads(path.read_text(encoding='utf-8')))
+            old_revision = current['revision']; current['revision'] += 1
+            if (current.get('cameraDraft') or {}).get('revision') == old_revision:
+                current['cameraDraft']['revision'] = current['revision']
+            durable_json(path, current)
         if current.get('cameraDraft', {}).get('revision') == current['revision']:
             draft.update(value=current['cameraDraft'], time=time.monotonic())
         restored = (current.get('match') or {}).get('editTurn') or {}
@@ -1443,6 +1482,7 @@ def serve(host='0.0.0.0', port=8765, data_file=None):
                 match = incoming['match']
                 if not isinstance(match, dict) or not isinstance(match.get('undo'), list):
                     raise ValueError()
+                repair_match_symbols(match)
                 if library.is_deleted(library.identity(match)):
                     return self.reply(400, {'error': 'Deze partij is verwijderd. Start een nieuwe partij.'})
                 state = match['state']

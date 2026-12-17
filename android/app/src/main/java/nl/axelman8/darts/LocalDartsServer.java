@@ -90,16 +90,23 @@ final class LocalDartsServer extends NanoHTTPD {
                 .put("requestId", java.util.UUID.randomUUID().toString()).toString();
     }
 
-    @Override public synchronized Response serve(IHTTPSession session) {
+    @Override public Response serve(IHTTPSession session) {
         try {
+            JsonRequest.prepare(session.getHeaders());
             String path = session.getUri();
             if (bluetoothMode && path.startsWith("/api/")) return proxy(session, path);
-            if (Method.GET.equals(session.getMethod())) return get(path, session.getHeaders().get("x-darts-revision"));
-            if (Method.POST.equals(session.getMethod())) return post(path, session);
+            // Local assets and native navigation remain available while a
+            // remote request waits for Bluetooth. Only local state is locked.
+            if (!path.startsWith("/api/") && Method.GET.equals(session.getMethod())) return asset(path);
+            synchronized (this) {
+                if (Method.GET.equals(session.getMethod())) return get(path, session.getHeaders().get("x-darts-revision"));
+                if (Method.POST.equals(session.getMethod())) return post(path, session);
+            }
             return json(Response.Status.METHOD_NOT_ALLOWED, new JSONObject().put("error", "Methode niet toegestaan"));
         } catch (Exception error) {
             Log.w("180HittersBluetooth", "API-verzoek mislukt", error);
-            try { return json(Response.Status.INTERNAL_ERROR, new JSONObject().put("error", "Lokale opslagfout")); }
+            try { return json(bluetoothMode ? Response.Status.SERVICE_UNAVAILABLE : Response.Status.INTERNAL_ERROR,
+                    new JSONObject().put("error", bluetoothMode ? "Bluetooth-NUC niet bereikbaar. Open NUC & verbinding om opnieuw te verbinden of lokaal te spelen." : "Lokale opslagfout")); }
             catch (JSONException impossible) { return newFixedLengthResponse(Response.Status.INTERNAL_ERROR, MIME_PLAINTEXT, "Lokale opslagfout"); }
         }
     }

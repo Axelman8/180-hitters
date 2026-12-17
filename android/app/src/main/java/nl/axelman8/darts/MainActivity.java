@@ -47,7 +47,7 @@ public final class MainActivity extends Activity {
     private String pendingOnlineInvite="";
     private boolean pendingClubInvitations;
     private SharedPreferences preferences;
-    private String mode;
+    private volatile String mode;
     private boolean webPaused;
     private Runnable bluetoothPermissionParent;
     private Runnable bluetoothSettingsReturn;
@@ -305,7 +305,7 @@ public final class MainActivity extends Activity {
                         .toString();
             } catch(Exception error){return "{}";}
         }
-        @JavascriptInterface public void repairConnection(){if(bluetooth!=null)bluetooth.closeSocket();}
+        @JavascriptInterface public void repairConnection(){if(bluetooth!=null)bluetooth.retryConnection();}
         @JavascriptInterface public String getControlToken(){return "d7c87006c31f4da2a4348eeb05b59c8b";}
         @JavascriptInterface public void checkForUpdate(){runOnUiThread(()->updater.check(true));}
         @JavascriptInterface public void configureClubNotifications(String adminToken){

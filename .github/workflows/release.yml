@@ -37,6 +37,7 @@ jobs:
           python tests/test_classic_online_ui.py
           python tests/test_online_picker.py
           python tests/test_kiosk_ui.py
+          python tests/test_connection_recovery.py
 
   windows-installer:
     runs-on: windows-latest
@@ -106,6 +107,7 @@ jobs:
           python3 tests/test_server_version.py
           python3 tests/test_nuc_keyboard.py
           python3 tests/test_kiosk_namespace.py
+          python3 tests/test_symbol_repair.py
           python3 tests/test_online_persistence.py
 
       - name: Set up Java 17
@@ -118,6 +120,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.9'
+
+      - name: Test Android Bluetooth transport during connection loss
+        run: python3 tests/test_android_bluetooth_liveness.py
 
       - name: Configure Android signing
         shell: bash
@@ -139,6 +144,9 @@ jobs:
       - name: Build Android app
         working-directory: android
         run: gradle --no-daemon :app:assembleRelease -PreleaseVersion="${GITHUB_REF_NAME#v}"
+
+      - name: Test real Android HTTP JSON decoding
+        run: python3 tests/test_android_json_utf8.py
 
       - name: Assemble release packages
         shell: bash
