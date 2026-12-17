@@ -1,17 +1,19 @@
-/* Leave the complete playfield available; the scan code opens from the header. */
+/* Show a scan-sized code in the header without covering the playfield. */
 body:not(.remote-control){height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 body:not(.remote-control)>header,body:not(.remote-control)>#connection-status{flex-shrink:0}
 body:not(.remote-control)>main{flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain}
 body:not(.remote-control)>footer{display:none}
 #mobile-dock{display:none}
 html body.nuc-connect-header>header #nuc-brand-connect{grid-area:mode;display:flex;align-items:center;gap:12px;min-width:0}
-html body.nuc-connect-header>header #nuc-connect-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;max-height:48px;padding:6px 12px;border-left:1px solid var(--line);font-size:13px;font-weight:750;line-height:1.15;letter-spacing:0;white-space:nowrap;flex-shrink:0}
-#nuc-connect-toggle svg{width:26px;height:26px;flex-shrink:0;color:var(--accent)}
-#nuc-connect-dialog{width:min(520px,calc(100vw - 24px));max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);box-sizing:border-box;overflow-y:auto}
-#nuc-connect-dialog #install-app{display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0;text-align:center}
-#nuc-connect-dialog #install-app-code{display:block;width:clamp(180px,32vmin,280px);height:auto;aspect-ratio:1;background:#fff;border-radius:6px;overflow:hidden}
-#nuc-connect-dialog #install-app-code svg{display:block;width:100%;height:auto}
-#nuc-connect-dialog #install-app strong{color:var(--accent);font-size:17px}
-#nuc-connect-dialog #install-app p{margin:6px 0;font-size:14px}
-@media(max-width:850px){html body.nuc-connect-header>header,html body.nuc-connect-header.nuc-camera-header>header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'mode menu' 'version version'}html body.nuc-connect-header>header #nuc-brand-connect{gap:8px}html body.nuc-connect-header>header #nuc-connect-toggle{font-size:12px;padding:6px 8px;gap:6px}}
-@media(max-width:560px){html body.nuc-connect-header>header,html body.nuc-connect-header.nuc-camera-header>header{grid-template-areas:'mode version' 'menu menu'}}
+html body.nuc-connect-header>header #install-app{display:flex;align-items:center;gap:12px;min-width:0;flex-shrink:0}
+html body.nuc-connect-header>header #install-app-code{display:block;width:112px;height:112px;flex:0 0 112px;background:#fff;border-radius:4px;overflow:hidden}
+#install-app-code svg{display:block;width:100%;height:100%}
+#install-app>div{max-width:140px;min-width:0;text-align:left;letter-spacing:0}
+#install-app strong{display:block;font-size:15px;line-height:1.2;color:var(--accent)}
+#install-app p{margin:6px 0 0;font-size:12px;line-height:1.3;color:#b9c9d2}
+@media(max-width:850px){html body.nuc-connect-header>header,html body.nuc-connect-header.nuc-camera-header>header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'mode menu' 'version version'}html body.nuc-connect-header>header #nuc-brand-connect{gap:8px}html body.nuc-connect-header>header #install-app{gap:8px}#install-app>div{max-width:110px}#install-app strong{font-size:13px}}
+@media(max-width:560px){html body.nuc-connect-header>header,html body.nuc-connect-header.nuc-camera-header>header{grid-template-areas:'mode version' 'menu menu'}#install-app>div{max-width:90px}}
+
+/* The NUC starts in its menu: leave the real code visible above that modal. */
+html body.nuc-connect-header #header-menu{inset:calc(var(--nuc-header-height,124px) + 10px) 0 auto;margin:0 auto;height:min(820px,calc(100dvh - var(--nuc-header-height,124px) - 20px));max-height:calc(100dvh - var(--nuc-header-height,124px) - 20px)}
+html body.nuc-connect-header #header-menu::backdrop{backdrop-filter:none;background:linear-gradient(to bottom,transparent 0,transparent var(--nuc-header-height,124px),#050b10c9 var(--nuc-header-height,124px),#050b10c9 100%)}
