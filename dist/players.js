@@ -71,7 +71,7 @@ function renderFriends(){
  const messages={registration:'Aanmelden en goedkeuring zijn nodig voor online vrienden.',idle:'Online vrienden worden opgehaald.',loading:'Online vrienden bijwerken…',ready:'Automatisch opgehaald. Namen zijn ook beschikbaar bij nieuwe partijen en teams.',cached:'Laatst opgehaalde online vrienden.',offline:friends.updatedAt?'Verbinding niet beschikbaar. De laatst opgehaalde namen blijven bruikbaar voor lokale partijen.':'Online vrienden zijn niet bereikbaar. Probeer Vernieuwen.',denied:'Toegang niet bevestigd. Controleer je aanmelding voor online vrienden.'};
  $('friends-roster-status').textContent=messages[friends.phase]||'';
  $('friends-roster-refresh').disabled=!friends.hasAccess||friends.phase==='loading';
- $('friends-roster-access').textContent=friends.hasAccess?'Toegang en meldingen':'Aanmelden voor online vrienden';
+ $('friends-roster-access').textContent=friends.hasAccess?'Mijn profiel & apparaten':'Aanmelden voor online vrienden';
 }
 function openPlayers(online=false){
  friendsOnly=online;renderLists();$('players-message').textContent='';$('players-dialog').showModal();

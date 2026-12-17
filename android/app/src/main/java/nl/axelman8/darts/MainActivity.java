@@ -318,6 +318,15 @@ public final class MainActivity extends Activity {
             preferences.edit().putString("club_access_token",accessToken).apply();
             runOnUiThread(()->{ClubRequestWorker.createChannel(MainActivity.this);if(!preferences.getBoolean("club_notifications_asked",false))requestClubNotificationPermission();ClubRequestWorker.schedule(MainActivity.this);});
         }
+        @JavascriptInterface public void clearClubProfileNotifications(){
+            preferences.edit().remove("club_access_token").remove("club_admin_token").apply();
+            runOnUiThread(()->{
+                ClubRequestWorker.cancel(MainActivity.this);
+                android.app.NotificationManager manager=getSystemService(android.app.NotificationManager.class);
+                for(android.service.notification.StatusBarNotification notification:manager.getActiveNotifications())
+                    if(ClubRequestWorker.CHANNEL.equals(notification.getNotification().getChannelId()))manager.cancel(notification.getId());
+            });
+        }
         @JavascriptInterface public boolean clubNotificationsEnabled(){return ClubRequestWorker.allowed(MainActivity.this);}
         @JavascriptInterface public void requestClubNotifications(){runOnUiThread(MainActivity.this::requestClubNotificationPermission);}
         @JavascriptInterface public void notifyClubRequests(int pending){

@@ -22,7 +22,7 @@ addSymbolChoice('online-host-section','online-host-symbol','○');addSymbolChoic
 const indicator=document.createElement('div');indicator.id='online-indicator';indicator.hidden=true;document.body.append(indicator);
 const starterNotice=document.createElement('section');starterNotice.id='online-starter';starterNotice.className='online-starter';starterNotice.hidden=true;starterNotice.setAttribute('role','dialog');starterNotice.setAttribute('aria-modal','true');starterNotice.innerHTML='<div><span id="online-starter-label">Alle spelers zijn aanwezig</span><h2 id="online-starter-name">Wie begint?</h2><p id="online-starter-detail">Spreek dit samen af en tik de gekozen speler aan.</p><div id="online-starter-options"></div><button id="online-starter-close" class="primary wide" hidden>Spel openen</button></div>';document.body.append(starterNotice);
 const videoDialog=document.createElement('dialog');videoDialog.id='online-video-dialog';videoDialog.className='game-video-dialog online-dialog';videoDialog.innerHTML='<h2>Online darten: dartbaan en uitnodiging</h2><video controls playsinline preload="metadata"></video><p>De video wordt rechtstreeks vanaf GitHub afgespeeld.</p><button type="button" class="wide">Sluiten</button>';document.body.append(videoDialog);
-const clubInviteDialog=document.createElement('dialog');clubInviteDialog.id='online-club-invite-dialog';clubInviteDialog.className='online-dialog';clubInviteDialog.innerHTML='<h2>Online vriend uitnodigen</h2><p>Kies iemand uit je online vrienden.</p><label>Speler<select id="online-club-player"></select></label><p id="online-club-invite-status" role="status"></p><button id="online-club-send" class="primary wide">Uitnodiging versturen</button><button id="online-club-invite-close" class="wide">Sluiten</button>';document.body.append(clubInviteDialog);
+const clubInviteDialog=document.createElement('dialog');clubInviteDialog.id='online-club-invite-dialog';clubInviteDialog.className='online-dialog';clubInviteDialog.innerHTML='<h2>Online vriend uitnodigen</h2><p>Kies iemand uit je online vrienden.</p><label>Speler<select id="online-club-player"></select></label><label>Ontvangen op<select id="online-club-device"></select></label><p>Ook een apparaat dat nu niet actief is kan een uitnodiging ontvangen zodra 180 Hitters weer online is.</p><p id="online-club-invite-status" role="status"></p><button id="online-club-send" class="primary wide">Uitnodiging versturen</button><button id="online-club-invite-close" class="wide">Sluiten</button>';document.body.append(clubInviteDialog);
 const inboxOpen=document.createElement('button');inboxOpen.id='online-invitations-open';inboxOpen.type='button';inboxOpen.hidden=false;inboxOpen.textContent='Uitnodigingen van online vrienden';document.getElementById('top-actions').append(inboxOpen);
 const inboxDialog=document.createElement('dialog');inboxDialog.id='online-invitations-dialog';inboxDialog.className='online-dialog';inboxDialog.innerHTML='<h2>Uitnodigingen van online vrienden</h2><label>Jouw symbool<select id="online-invitation-symbol"></select></label><p>Kies eerst het symbool waarmee je op het speelveld wilt staan.</p><div id="online-invitations-list"></div><p id="online-invitations-status" role="status"></p><button id="online-invitations-close" class="wide">Sluiten</button>';document.body.append(inboxDialog);
 for(const [value,name] of symbolOptions){const option=document.createElement('option');option.value=value;option.textContent=`${value} ${name}`;document.getElementById('online-invitation-symbol').append(option);}
@@ -121,7 +121,7 @@ function closeInvitationNotice(){if(inviteNotice.open)inviteNotice.close();invit
 function announceClubInvitation(invite){
  if(!invite||inviteNotice.open||inboxDialog.open||announcedClubInvitations.has(invite.id))return;
  announcedClubInvitations.add(invite.id);$('online-invite-notice-text').textContent=`${invite.fromName} nodigt je uit voor dartbaan ${invite.code}.`;
- inviteNotice.hidden=false;inviteNotice.showModal();window.DartsAndroid?.notifyClubInvitation?.(invite.id,invite.fromName,invite.code);
+ inviteNotice.dataset.invitationId=invite.id;inviteNotice.hidden=false;inviteNotice.showModal();window.DartsAndroid?.notifyClubInvitation?.(invite.id,invite.fromName,invite.code);
 }
 async function refreshClubInvitations(){
  if(invitationRequest)return invitationRequest;
@@ -129,11 +129,11 @@ async function refreshClubInvitations(){
  invitationRequest=(async()=>{
   try{
    const incoming=await listClubInvitations();if(token!==clubAccessToken())return;
-   clubInvitations=incoming;inboxOpen.textContent=`Uitnodigingen van online vrienden${incoming.length?` (${incoming.length})`:''}`;
+   clubInvitations=incoming;if(inviteNotice.open&&!incoming.some(invite=>invite.id===inviteNotice.dataset.invitationId))closeInvitationNotice();inboxOpen.textContent=`Uitnodigingen van online vrienden${incoming.length?` (${incoming.length})`:''}`;
    announceClubInvitation(incoming.find(invite=>!announcedClubInvitations.has(invite.id)));
-   if(inboxDialog.open)$('online-invitations-status').textContent='';
+   if(inboxDialog.open){$('online-invitations-status').textContent='';renderClubInvitations();}
   }catch(error){$('online-invitations-status').textContent=`Uitnodigingen ophalen mislukt: ${error.message}`;}
- })().finally(()=>{invitationRequest=null;});
+ })().finally(()=>{invitationRequest=null;if(token!==clubAccessToken()&&!document.hidden)setTimeout(()=>void refreshClubInvitations(),0);});
  return invitationRequest;
 }
 function renderClubInvitations(){const list=$('online-invitations-list');list.replaceChildren();if(!clubInvitations.length){list.textContent='Je hebt geen openstaande uitnodigingen.';return;}for(const invite of clubInvitations){const row=document.createElement('section');row.className='online-lobby-room';const text=document.createElement('span');text.textContent=`${invite.fromName} nodigt je uit voor dartbaan ${invite.code}`;const join=document.createElement('button');join.type='button';join.textContent='Deelnemen';join.onclick=async()=>{if(session?.active){$('online-invitations-status').textContent='Verlaat eerst je huidige dartbaan via het menu Online darten.';return;}join.disabled=true;try{await joinLane({base:CENTRAL_SERVER,code:invite.code},clubPlayerName(),$('online-invitation-symbol').value);await dismissClubInvitation(invite.id);inboxDialog.close();}catch(error){$('online-invitations-status').textContent=error.message;}finally{join.disabled=false;}};const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Verwijderen';dismiss.onclick=async()=>{await dismissClubInvitation(invite.id);await refreshClubInvitations();renderClubInvitations();};row.append(text,join,dismiss);list.append(row);}}
@@ -141,8 +141,26 @@ async function openOnline(mode){document.dispatchEvent(new Event('close-navigati
 hostOpen.onclick=()=>void openOnline('host');joinOpen.onclick=()=>void openOnline('join');newOpen.onclick=()=>void openOnline('new');$('online-close').onclick=()=>dialog.close();$('online-lobby-refresh').onclick=()=>void loadLobby();
 $('online-video-open').onclick=()=>{const video=videoDialog.querySelector('video');video.src='https://github.com/Axelman8/180-hitters/releases/latest/download/180-Hitters-Online-darten-uitleg.mp4';videoDialog.showModal();video.play().catch(()=>{});};videoDialog.querySelector('button').onclick=()=>videoDialog.close();videoDialog.addEventListener('close',()=>{const video=videoDialog.querySelector('video');video.pause();video.removeAttribute('src');video.load();});
 $('online-starter-close').onclick=()=>{starterNotice.hidden=true;};
-$('online-club-invite').onclick=async()=>{const select=$('online-club-player');select.replaceChildren();$('online-club-invite-status').textContent='Spelers laden…';clubInviteDialog.showModal();try{const players=await listClubPlayers();for(const player of players){const option=document.createElement('option');option.value=player.id;option.textContent=player.name;select.append(option);}$('online-club-send').disabled=!players.length;$('online-club-invite-status').textContent=players.length?'Kies een speler en verstuur de uitnodiging.':'Er zijn nog geen online vrienden beschikbaar.';}catch(error){$('online-club-invite-status').textContent=error.message;}};
-$('online-club-send').onclick=async()=>{const button=$('online-club-send');button.disabled=true;try{await sendClubInvitation($('online-club-player').value,session.code);$('online-club-invite-status').textContent=`Uitnodiging verstuurd naar ${$('online-club-player').selectedOptions[0]?.textContent||'de speler'}.`;}catch(error){$('online-club-invite-status').textContent=error.message;}finally{button.disabled=false;}};
+let invitePlayers=[];
+function paintInviteDevices(){
+ const player=invitePlayers.find(player=>player.id===$('online-club-player').value),select=$('online-club-device');select.replaceChildren();
+ const devices=player?.devices||[],all=document.createElement('option');all.value='';all.textContent=devices.length?'Alle gekoppelde apparaten':'Geregistreerd apparaat (oudere versie)';select.append(all);
+ const kinds={mobiel:'Mobiel',tablet:'Tablet',nuc:'NUC',computer:'Computer'};
+ for(const device of devices){const option=document.createElement('option');option.value=device.id;const type=kinds[device.kind]||device.kind;option.textContent=`${type}${device.name!==type?' - '+device.name:''} - ${device.online?'App actief':'Niet recent gezien'}`;select.append(option);}
+ if(devices.length===1)select.value=devices[0].id;
+ select.disabled=!player;$('online-club-send').disabled=!player;
+}
+$('online-club-player').onchange=paintInviteDevices;
+$('online-club-invite').onclick=async()=>{
+ const select=$('online-club-player');select.replaceChildren();invitePlayers=[];paintInviteDevices();$('online-club-invite-status').textContent='Spelers en apparaten laden...';clubInviteDialog.showModal();
+ try{invitePlayers=await listClubPlayers();for(const player of invitePlayers){const option=document.createElement('option');option.value=player.id;option.textContent=player.name;select.append(option);}paintInviteDevices();$('online-club-invite-status').textContent=invitePlayers.length?'Kies een speler en het apparaat waarop de uitnodiging moet binnenkomen.':'Er zijn nog geen online vrienden beschikbaar.';}
+ catch(error){$('online-club-invite-status').textContent=error.message;}
+};
+$('online-club-send').onclick=async()=>{const button=$('online-club-send');button.disabled=true;try{
+ const deviceId=$('online-club-device').value;await sendClubInvitation($('online-club-player').value,session.code,deviceId);
+ const player=$('online-club-player').selectedOptions[0]?.textContent||'de speler',device=invitePlayers.find(item=>item.id===$('online-club-player').value)?.devices?.find(item=>item.id===deviceId);
+ $('online-club-invite-status').textContent=`Uitnodiging verstuurd naar ${player}${device?' op '+device.name:''}.`;
+}catch(error){$('online-club-invite-status').textContent=error.message;}finally{button.disabled=false;}};
 $('online-club-invite-close').onclick=()=>clubInviteDialog.close();
 async function openInvitationInbox(){
  closeInvitationNotice();document.dispatchEvent(new Event('close-navigation'));
@@ -181,7 +199,8 @@ async function restore(){try{await refreshSession();if(leaving)return;if(session
 // delivery. Returning to the app or reconnecting checks immediately.
 setInterval(()=>{if(!document.hidden)void refreshClubInvitations();},10000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshClubInvitations();});
-document.addEventListener('club-account-updated',()=>{if(!document.hidden)void refreshClubInvitations();});
+let invitationAccount=clubAccessToken();
+document.addEventListener('club-account-updated',()=>{const token=clubAccessToken();if(token!==invitationAccount){invitationAccount=token;clubInvitations=[];closeInvitationNotice();announcedClubInvitations.clear();if(inboxDialog.open)renderClubInvitations();}if(!document.hidden)void refreshClubInvitations();});
 window.addEventListener('focus',()=>void refreshClubInvitations());window.addEventListener('online',()=>void refreshClubInvitations());
 
 // A sea shot reveals only its struck cell. Unhit enemy positions stay on the relay.

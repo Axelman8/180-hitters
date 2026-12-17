@@ -22,7 +22,7 @@ assert approved['pending'] == 0
 _, status = post('/club/status', {'requestToken': registration['requestToken']})
 leen_token = status['accessToken']
 _, players = post('/club/players', {'accessToken': admin['accessToken']})
-assert any(player == {'id': registration['member']['id'], 'name': player_name} for player in players['players'])
+assert any(player['id']==registration['member']['id'] and player['name']==player_name for player in players['players'])
 assert all(player['name'] != 'Axelman8' for player in players['players'])
 _, sent = post('/club/invite', {'accessToken': admin['accessToken'],
                                 'recipientId': registration['member']['id'], 'code': 'ABC234'})

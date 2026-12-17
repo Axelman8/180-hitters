@@ -27,6 +27,7 @@ jobs:
       - name: Test invitations between two independent NUC browsers
         run: |
           python tests/test_nuc_invitations.py
+          python tests/test_profile_devices.py
           python tests/test_native_calibration_ui.py
           python tests/test_native_calibration_ui.py --command-refused
           python tests/test_autodarts_update_ui.py
@@ -88,6 +89,7 @@ jobs:
           node tests/last-orders.mjs
           node cloudflare/test/last-orders.mjs
           node cloudflare/test/classic-online.mjs
+          node cloudflare/test/club-devices.mjs
           python3 tests/test_online_classic_guard.py
           node tests/game-moments.mjs
           node tests/game-feedback.mjs

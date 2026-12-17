@@ -44,6 +44,7 @@ const routes={
  'online-invitations-open':['online','invites','Bekijk wie jou heeft uitgenodigd en doe mee.'],
  'online-leave-open':['online','lanes','Verlaat je dartbaan en ga terug naar een nieuwe partij.'],
  'club-open':['online','club','Je online vrienden, toegang en meldingen.'],
+ 'club-profile-open':['online','club','Koppel je mobiel, tablet of NUC aan hetzelfde spelersprofiel.'],
  'android-app-action':android?['nuc','connect','Kies lokaal spelen of verbinden met een NUC via Bluetooth.']:['app','updates','Installeer de Android-app op een telefoon of tablet.'],
  'take-control':['nuc','connect','Laat dit apparaat de scores op de NUC bedienen.'],
  'connection-health':['nuc','connect','Controleer de verbinding of herstel deze bij een probleem.'],

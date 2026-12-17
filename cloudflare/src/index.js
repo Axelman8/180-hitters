@@ -1,3 +1,4 @@
+import {memberAuth, publicDevice, invitationFor, deviceRequest} from './club-devices.js';
 import {initOrders} from '../../dist/last-orders-rules.js';
 import {onlineGameIds,classicOnlineIds} from '../../dist/online-games.js';
 import {newOnlineClassic} from '../../dist/classic-online.js';
@@ -68,7 +69,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === '/health') return response({ ok: true, service: '180-hitters-online' });
     if (url.pathname.startsWith('/club/') && request.method === 'POST') {
-      const allowed = new Set(['/club/register', '/club/status', '/club/players', '/club/invite', '/club/invitations', '/club/invite/dismiss', '/club/admin/activate', '/club/admin/list', '/club/admin/action']);
+      const allowed = new Set(['/club/register', '/club/status', '/club/players', '/club/invite', '/club/invitations', '/club/invite/dismiss', '/club/admin/activate', '/club/admin/list', '/club/admin/action', '/club/devices/register', '/club/devices/list', '/club/devices/code', '/club/devices/claim', '/club/devices/revoke']);
       if (!allowed.has(url.pathname)) return response({ error: 'Onbekend clubverzoek.' }, 404);
       const result = await registry(env, url.pathname.slice(5), await request.json(), request);
       return result?.error ? response({ error: result.error }, result.status) : response(result || { error: 'Clubregistratie is niet ingesteld.' }, result ? 200 : 503);
@@ -87,7 +88,7 @@ export default {
       const incoming = await request.json();
       const member = await approvedMember(env, incoming.accessToken, request, incoming.name);
       if (!member) return response({ error: 'Alleen goedgekeurde clubspelers kunnen een dartbaan aanmaken.' }, 403);
-      incoming.name = member.name;
+      incoming.name = member.name; incoming.memberId = member.id || null;
       if (incoming.match?.state?.players?.[0]) incoming.match.state.players[0].name = member.name;
       let roomCode = code();
       const id = env.ROOMS.idFromName(roomCode);
@@ -104,7 +105,7 @@ export default {
       const incoming = await request.json();
       const member = await approvedMember(env, incoming.accessToken, request, incoming.name);
       if (!member) return response({ error: 'Alleen goedgekeurde clubspelers kunnen deelnemen.' }, 403);
-      incoming.name = member.name;
+      incoming.name = member.name; incoming.memberId = member.id || null;
       return env.ROOMS.get(id).fetch(new Request(target, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(incoming) }));
     }
     return env.ROOMS.get(id).fetch(new Request(target, request));
@@ -165,7 +166,8 @@ export class DartRoom {
         for (let index = 1; index < match.state.players.length; index++) match.state.players[index].name = `Wachten op speler ${index + 1}`;
         const keys = [crypto.randomUUID(), ...Array(match.state.players.length - 1).fill(null)];
         const room = { code: url.searchParams.get('code'), keys, match, revision: 1,
-          updated: Date.now(), public: incoming.public !== false, started: false, starter: null, draft: null };
+          updated: Date.now(), public: incoming.public !== false, started: false, starter: null, draft: null,
+          memberIds: [incoming.memberId || null, ...Array(keys.length - 1).fill(null)] };
         await this.save(room);
         await this.updateLobby(room);
         return response({ ...this.public(room, 0), key: keys[0], role: 0 }, 201);
@@ -189,6 +191,10 @@ export class DartRoom {
       }
       if (request.method === 'POST' && url.pathname === '/join') {
         const incoming = await request.json();
+        return await this.state.blockConcurrencyWhile(async () => {
+        const room = await this.load();
+        if (!room) return response({error: 'De dartbaan bestaat niet meer.'}, 404);
+        if (incoming.memberId && room.memberIds?.includes(incoming.memberId)) return response({error: 'Je spelersprofiel doet al mee op een ander apparaat. Gebruik dat apparaat om verder te spelen.'}, 409);
         const name = String(incoming.name || '').trim().slice(0, 24);
         if (!name) throw new Error('Vul jouw naam in.');
         if (room.match.state.game !== 'fourinarow' && !incoming.supportedGames?.includes(room.match.state.game)) return response({ error: 'Werk 180 Hitters bij om dit spel online te spelen.' }, 409);
@@ -199,11 +205,13 @@ export class DartRoom {
         const symbol = FOUR_SYMBOLS.includes(incoming.symbol) ? incoming.symbol : FOUR_SYMBOLS.find(value => !occupied.includes(value));
         if (!symbol || occupied.includes(symbol)) return response({ error: 'Dit symbool is al gekozen. Kies een ander symbool.' }, 409);
         room.keys[role] = crypto.randomUUID();
+        room.memberIds ||= Array(room.keys.length).fill(null); room.memberIds[role] = incoming.memberId || null;
         room.match.state.players[role].name = name;
         room.match.state.players[role][field] = symbol;
         room.revision++;
         await this.save(room); await this.updateLobby(room); await this.broadcast(room);
         return response({ ...this.public(room, role), key: room.keys[role], role });
+        });
       }
       if (request.method === 'POST' && url.pathname === '/starter') {
         const incoming = await request.json();
@@ -314,6 +322,7 @@ export class DartRoom {
         if (role < 0) return response({ error: 'Partijcode of sleutel is ongeldig.' }, 404);
         if (role === 0) return await this.close(room);
         room.keys[role] = null;
+        if (room.memberIds) room.memberIds[role] = null;
         room.match.state.players[role].name = `Wachten op speler ${role + 1}`;
         room.revision++;
         await this.save(room); await this.updateLobby(room); await this.broadcast(room);
@@ -452,7 +461,8 @@ export class ClubRegistry {
       createdAt: member.createdAt, updatedAt: member.updatedAt };
   }
   async save(members) { await this.state.storage.put('members', members); }
-  async fetch(request) {
+  fetch(request) { return this.state.blockConcurrencyWhile(() => this.handle(request)); }
+  async handle(request) {
     try {
       if (request.method !== 'POST') return response({ error: 'Onbekend clubverzoek.' }, 404);
       const url = new URL(request.url), incoming = await request.json(), now = Date.now();
@@ -474,19 +484,22 @@ export class ClubRegistry {
       }
       if (url.pathname === '/status') {
         const token = String(incoming.requestToken || incoming.accessToken || '');
-        const member = members.find(item => item.requestToken === token || item.accessToken === token);
+        const member = token && members.find(item => item.requestToken === token || item.accessToken === token || item.devices?.some(device => device.token === token));
         if (!member) return response({ error: 'Registratie niet gevonden.' }, 404);
-        return response({ member: this.publicMember(member), accessToken: member.status === 'approved' ? member.accessToken : null });
+        return response({ member: this.publicMember(member), accessToken: member.status === 'approved' ? (memberAuth(members, token)?.device?.token || member.accessToken) : null });
       }
       if (url.pathname === '/authorize') {
-        const member = members.find(item => item.accessToken && item.accessToken === incoming.accessToken && item.status === 'approved');
+        const auth = memberAuth(members, incoming.accessToken), member = auth?.member;
         return member ? response({ approved: true, id: member.id, name: member.name, isAdmin: !!member.isAdmin }) : response({ approved: false }, 403);
       }
-      const current = members.find(item => item.accessToken && item.accessToken === incoming.accessToken && item.status === 'approved');
+      const auth = memberAuth(members, incoming.accessToken), current = auth?.member;
+      const deviceResult = await deviceRequest({path: url.pathname, incoming, members, auth, storage: this.state.storage, now,
+        ip: request.headers.get('X-Client-IP') || 'unknown', save: value => this.save(value), response, publicMember: member => this.publicMember(member)});
+      if (deviceResult) return deviceResult;
       if (url.pathname === '/players') {
         if (!current) return response({ error: 'Clubtoegang geweigerd.' }, 403);
         return response({ players: members.filter(item => item.status === 'approved' && item.id !== current.id)
-          .map(item => ({ id: item.id, name: item.name })).sort((a, b) => a.name.localeCompare(b.name, 'nl')) });
+          .map(item => ({ id: item.id, name: item.name, devices: (item.devices || []).map(device => publicDevice(device, now)) })).sort((a, b) => a.name.localeCompare(b.name, 'nl')) });
       }
       if (url.pathname === '/invite') {
         if (!current) return response({ error: 'Clubtoegang geweigerd.' }, 403);
@@ -494,9 +507,12 @@ export class ClubRegistry {
         const roomCode = String(incoming.code || '').trim().toUpperCase();
         if (!recipient || recipient.id === current.id) return response({ error: 'Kies een geldige clubspeler.' }, 400);
         if (!/^[A-Z2-9]{6}$/.test(roomCode)) return response({ error: 'De dartbaancode is ongeldig.' }, 400);
+        const deviceId = String(incoming.deviceId || '');
+        const device = deviceId && recipient.devices?.find(item => item.id === deviceId);
+        if (deviceId && !device) return response({error: 'Dit apparaat is niet meer gekoppeld. Vernieuw de apparatenlijst.'}, 409);
         const key = `invites:${recipient.id}`, existing = await this.state.storage.get(key) || [];
-        const active = existing.filter(invite => now - invite.createdAt < MAX_AGE && invite.code !== roomCode);
-        const invite = { id: crypto.randomUUID(), fromId: current.id, fromName: current.name, code: roomCode, createdAt: now };
+        const active = existing.filter(invite => now - invite.createdAt < MAX_AGE && !(invite.code === roomCode && (invite.deviceId || '') === deviceId));
+        const invite = { id: crypto.randomUUID(), fromId: current.id, fromName: current.name, code: roomCode, createdAt: now, ...(device ? {deviceId, deviceName: device.name, deviceKind: device.kind} : {}) };
         active.push(invite); await this.state.storage.put(key, active.slice(-20));
         return response({ ok: true, invite });
       }
@@ -505,12 +521,14 @@ export class ClubRegistry {
         const key = `invites:${current.id}`, existing = await this.state.storage.get(key) || [];
         const active = existing.filter(invite => now - invite.createdAt < MAX_AGE);
         if (active.length !== existing.length) await this.state.storage.put(key, active);
-        return response({ invitations: active.sort((a, b) => b.createdAt - a.createdAt) });
+        // Native background checks must not mark a closed app as online.
+        if (auth.device && incoming.foreground === true && now - auth.device.lastSeen >= 60000) {auth.device.lastSeen = now; await this.save(members);}
+        return response({ invitations: active.filter(invite => invitationFor(invite, auth)).sort((a, b) => b.createdAt - a.createdAt) });
       }
       if (url.pathname === '/invite/dismiss') {
         if (!current) return response({ error: 'Clubtoegang geweigerd.' }, 403);
         const key = `invites:${current.id}`, existing = await this.state.storage.get(key) || [];
-        await this.state.storage.put(key, existing.filter(invite => invite.id !== incoming.id));
+        await this.state.storage.put(key, existing.filter(invite => invite.id !== incoming.id || !invitationFor(invite, auth)));
         return response({ ok: true });
       }
       if (url.pathname === '/admin/activate') {

@@ -124,6 +124,7 @@ public final class ClubRequestWorker extends Worker {
         try {
             if (!adminToken.isEmpty()) {
                 JSONObject data = post(ENDPOINT, "adminToken", adminToken);
+                if (!adminToken.equals(preferences.getString("club_admin_token", ""))) return Result.success();
                 if (data.optBoolean("forbidden")) preferences.edit().remove("club_admin_token").apply();
                 else {
                     int pending = data.optInt("pending", 0), previous = preferences.getInt("club_pending_notified", 0);
@@ -133,6 +134,7 @@ public final class ClubRequestWorker extends Worker {
             }
             if (!accessToken.isEmpty()) {
                 JSONObject data = post(INVITATIONS_ENDPOINT, "accessToken", accessToken);
+                if (!accessToken.equals(preferences.getString("club_access_token", ""))) return Result.success();
                 if (data.optBoolean("forbidden")) preferences.edit().remove("club_access_token").apply();
                 else {
                     JSONArray invitations = data.optJSONArray("invitations");
