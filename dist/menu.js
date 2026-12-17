@@ -120,7 +120,7 @@ $('navigation-close').onclick=closeMenu;$('navigation-resume').onclick=closeMenu
 menu.addEventListener('close',()=>menuToggle.setAttribute('aria-expanded','false'));
 menu.addEventListener('cancel',event=>{if(menu.dataset.section){event.preventDefault();overview();}});
 // Close before an existing action opens its own dialog, including async actions.
-menu.addEventListener('click',event=>{if(event.target.closest('.navigation-action-list button,.navigation-action-list a'))closeMenu();},true);
+menu.addEventListener('click',event=>{if(event.target.closest('[data-menu-stay-open]'))return;if(event.target.closest('.navigation-action-list button,.navigation-action-list a'))closeMenu();},true);
 menu.addEventListener('click',event=>{if(event.target===menu)closeMenu();});
 document.addEventListener('open-play-menu',()=>openMenu('play'));
 document.addEventListener('open-main-menu',()=>openMenu());

@@ -36,6 +36,7 @@ jobs:
           python tests/test_last_orders_online_ui.py
           python tests/test_classic_online_ui.py
           python tests/test_online_picker.py
+          python tests/test_kiosk_ui.py
 
   windows-installer:
     runs-on: windows-latest
@@ -104,6 +105,7 @@ jobs:
           python3 tests/test_legacy_migration.py
           python3 tests/test_server_version.py
           python3 tests/test_nuc_keyboard.py
+          python3 tests/test_kiosk_namespace.py
           python3 tests/test_online_persistence.py
 
       - name: Set up Java 17

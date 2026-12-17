@@ -102,3 +102,5 @@ html.android-shell body.header-camera-active>header #app-version{height:18px;fon
 #nuc-header-actions #toggle-toolbar{flex:none}
 @media(max-width:850px){html body.nuc-camera-header>header{grid-template-columns:44px minmax(0,1fr);grid-template-areas:'mode menu' 'version version'}html body.nuc-camera-header>header #app-version{font-size:12px}html body.nuc-camera-header>header .brand{font-size:0;letter-spacing:0}html body.nuc-camera-header>header .brand img{width:36px;height:36px}}
 @media(max-width:600px){html body>header .brand{font-size:0;letter-spacing:0}html body>header .brand img{width:36px;height:36px}html body>header #app-version{font-size:12px}}
+
+#header-menu .navigation-action .kiosk-mode-message{margin:6px 0 0}#header-menu .navigation-action .kiosk-mode-message[data-error=true]{color:#ffc38c}

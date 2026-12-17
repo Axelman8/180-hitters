@@ -97,6 +97,12 @@ Three new games support up to four players, BOT 40/50, camera scoring, saved rep
 
 The game picker labels the ten supported online games **Online mogelijk**, and their settings screen includes **Online dartbaan maken**. That opens lane creation with the chosen game and settings; it does not create or invite anyone automatically. Online play needs internet and approved access. Local play and Bluetooth NUC control remain available without internet.
 
+## NUC kiosk controls
+
+Under **NUC & verbinding**, **Kioskmodus verlaten** opens the dedicated browser with desktop/mouse controls; **Kioskmodus starten** restores kiosk mode. The same browser profile and saved games are retained. The Linux installer includes `wmctrl` to apply the actual fullscreen/maximized window state when Chromium does not honor its startup flags. The controls refresh their status when opened, keep errors visible in the menu and allow retrying a failed request.
+
+The Linux web service retains `ProtectHome`, `PrivateTmp` and `ProtectSystem`. Its root broker enters the host mount namespace only for the three allowlisted kiosk actions, so the active player's display and authority are reachable without exposing the web service to the desktop filesystem. This fixes the incorrect ?Meld de NUC eerst aan op het bureaublad? error from an already logged-in NUC.
+
 ## Vault Cracker
 
 Crack five random codes by scoring each exact total in one visit of up to three darts. Singles, doubles and triples count normally; no double finish is required. Reaching a code ends the visit immediately. Going over it ends the attempt without opening the lock; an unsuccessful visit starts again from zero. The supplied reference shows difficulty bands **Easy 21–60**, **Medium 40–85** and **Hard 40–121**.

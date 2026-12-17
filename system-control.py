@@ -41,6 +41,23 @@ def user_service(action):
                     '/usr/bin/systemctl', '--user', action, 'oche-darts-bluetooth.service'], check=True)
 
 
+def kiosk_desktop_namespace(action):
+    """The HTTP service hides /home, /run/user and /tmp from its children.
+
+    Re-enter the host mount namespace only in this root, allowlisted kiosk
+    broker. The web server retains ProtectHome/PrivateTmp/ProtectSystem.
+    """
+    if action not in ('kiosk', 'windowed', 'kiosk-open'):
+        return
+    if os.readlink('/proc/self/ns/mnt') == os.readlink('/proc/1/ns/mnt'):
+        return
+    executable = '/usr/bin/nsenter'
+    if not Path(executable).is_file():
+        raise RuntimeError('Het hulpmiddel voor de lokale kioskbediening ontbreekt.')
+    os.execv(executable, [executable, '--target', '1', '--mount', '--',
+                         sys.executable, str(Path(__file__).resolve()), action])
+
+
 def desktop_session(require_display=True):
     """Return the active local graphical account and its display environment."""
     sessions = subprocess.run(['/usr/bin/loginctl', 'list-sessions', '--no-legend', '--no-pager'],
@@ -81,6 +98,8 @@ def desktop_session(require_display=True):
 
 def kiosk_control(mode):
     account, environment = desktop_session()
+    if not Path('/usr/bin/wmctrl').is_file():
+        raise RuntimeError('Vensterbediening ontbreekt. Installeer de nieuwste NUC-installatie.')
     state = Path('/var/lib/dartsapp') / f'kiosk-{account.pw_uid}'
     state.mkdir(mode=0o755, parents=True, exist_ok=True)
     state.chmod(0o755)
@@ -189,6 +208,7 @@ def main():
     if len(sys.argv) != 2 or sys.argv[1] not in (*updater_actions,'status', 'bluetooth-on', 'bluetooth-off', 'wifi-on', 'wifi-off', 'restart', 'shutdown', 'kiosk', 'windowed', 'kiosk-open', 'camera-start', 'camera-setup', 'autodarts-status', 'apply-bluetooth-on', 'apply-bluetooth-off', 'apply-wifi-on', 'apply-wifi-off'):
         raise SystemExit('Ongeldige actie')
     action = sys.argv[1]
+    kiosk_desktop_namespace(action)
     if action in updater_actions or action=='autodarts-status':
         installation,check=updater_actions.get(action,('auto',False))
         print(json.dumps(autodarts_updater(check_only=check,status_only=action=='autodarts-status',installation=installation)))

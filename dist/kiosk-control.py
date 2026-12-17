@@ -50,6 +50,9 @@ def browser_processes():
     for process in Path('/proc').glob('[0-9]*'):
         try:
             command = (process / 'cmdline').read_bytes().decode().replace('\0', ' ')
+            owner = getattr(os, 'getuid', lambda: None)()
+            if owner is not None and process.stat().st_uid != owner:
+                continue
         except (OSError, UnicodeError):
             continue
         if '--type=' in command or not any(marker in command for marker in profile_markers):
@@ -67,6 +70,29 @@ def install_launcher():
     temporary.write_text(content, encoding='utf-8')
     temporary.chmod(0o755)
     temporary.replace(LAUNCHER)
+
+
+def enforce_window_mode():
+    """Apply EWMH fullscreen to the dedicated browser, not just its launch flag."""
+    executable = shutil.which('wmctrl')
+    if not executable:
+        raise RuntimeError('Vensterbediening ontbreekt. Installeer de nieuwste NUC-installatie.')
+    for _ in range(80):
+        processes = set(browser_processes())
+        result = subprocess.run([executable, '-lp'], capture_output=True, text=True, timeout=3, check=True)
+        for line in result.stdout.splitlines():
+            fields = line.split(None, 4)
+            if len(fields) < 5 or not fields[2].isdigit() or int(fields[2]) not in processes or '180 Hitters' not in fields[4]:
+                continue
+            window = fields[0]
+            kiosk = not MARKER.exists()
+            subprocess.run([executable, '-i', '-r', window, '-b', 'add,fullscreen' if kiosk else 'remove,fullscreen'], check=True, timeout=3)
+            if not kiosk:
+                subprocess.run([executable, '-i', '-r', window, '-b', 'add,maximized_vert,maximized_horz'], check=True, timeout=3)
+            subprocess.run([executable, '-i', '-a', window], check=True, timeout=3)
+            return
+        time.sleep(.25)
+    raise RuntimeError('Het 180 Hitters-venster is niet geopend. Probeer de kioskbediening opnieuw.')
 
 
 def launch():
@@ -90,6 +116,11 @@ def launch():
                      '--disable-virtual-keyboard',
                      '--lang=nl', '--password-store=basic',
                      '--user-data-dir=' + str(browser_profile), 'http://127.0.0.1:8765']
+    # Snap Chromium can ignore --kiosk/--start-maximized when restoring a
+    # profile. Apply the requested desktop state once its own window is mapped.
+    with (ROOT / 'kiosk-switch.log').open('ab') as log:
+        subprocess.Popen([sys.executable, str(SCRIPT), 'enforce'], stdin=subprocess.DEVNULL,
+                         stdout=log, stderr=log, start_new_session=True, env=os.environ.copy())
     os.execvpe(executable, arguments, os.environ.copy())
 
 
@@ -117,8 +148,9 @@ def switch(mode):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2 or sys.argv[1] not in ('kiosk', 'windowed', 'launch', 'install'):
+    if len(sys.argv) != 2 or sys.argv[1] not in ('kiosk', 'windowed', 'launch', 'install', 'enforce'):
         raise SystemExit('Gebruik kiosk, windowed, launch of install.')
     if sys.argv[1] == 'install': install_launcher()
     elif sys.argv[1] == 'launch': launch()
+    elif sys.argv[1] == 'enforce': enforce_window_mode()
     else: switch(sys.argv[1])

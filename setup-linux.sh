@@ -7,7 +7,7 @@ if [[ -z "$APP_USER" || "$APP_USER" == root ]]; then echo 'Start dit vanuit de a
 APP_UID="$(id -u "$APP_USER")"
 command -v apt-get >/dev/null || { echo 'Dit pakket ondersteunt Ubuntu, Debian en afgeleiden met apt.'; exit 1; }
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-tk network-manager xdotool bluez sudo v4l-utils policykit-1
+DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-tk network-manager xdotool wmctrl bluez sudo v4l-utils policykit-1
 if ! command -v chromium >/dev/null && ! command -v chromium-browser >/dev/null && ! command -v google-chrome >/dev/null && ! command -v firefox >/dev/null; then
   DEBIAN_FRONTEND=noninteractive apt-get install -y chromium || DEBIAN_FRONTEND=noninteractive apt-get install -y firefox-esr
 fi

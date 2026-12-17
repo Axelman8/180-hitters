@@ -1,6 +1,6 @@
 const button = document.getElementById('open-kiosk');
 const status = document.getElementById('kiosk-status');
-const localNuc = ['127.0.0.1', 'localhost', '::1'].includes(location.hostname) && !window.DartsAndroid?.isTabletShell;
+const localNuc = ['127.0.0.1', 'localhost', '::1', '[::1]'].includes(location.hostname) && !window.DartsAndroid;
 const remoteAndroid = !!window.DartsAndroid && window.DartsAndroid.isLocalMode?.() !== true;
 const controlHeaders = () => {
   try { const token=window.DartsAndroid?.getControlToken?.(); return token?{'X-Darts-Control':token}:{}; }
@@ -32,37 +32,59 @@ if (localNuc || remoteAndroid) {
   const modeButton = document.createElement('button');
   modeButton.id = 'kiosk-mode-toggle';
   modeButton.type = 'button';
+  modeButton.dataset.menuStayOpen = 'true';
   modeButton.textContent = 'Kioskstatus ophalen…';
   document.getElementById('top-actions').append(modeButton);
-  let kiosk = true;
+  let kiosk = null, busy = false;
+  const feedback = document.createElement('p');
+  feedback.className = 'kiosk-mode-message';
+  feedback.setAttribute('role', 'status');
+  feedback.hidden = true;
+  const explain = (message = '', error = false) => {
+    const card = modeButton.closest('.navigation-action');
+    if (card && feedback.parentElement !== card) card.append(feedback);
+    feedback.textContent = message;
+    feedback.dataset.error = String(error);
+    feedback.hidden = !message;
+  };
+  const label = () => { modeButton.textContent = kiosk ? 'Kioskmodus verlaten' : 'Kioskmodus starten'; };
   const refresh = async () => {
+    if (busy) return;
+    busy = true; modeButton.disabled = true;
     try {
-      const response = await fetch('/api/kiosk/status', {cache:'no-store',headers:controlHeaders()});
+      const response = await fetch('/api/kiosk/status', {cache:'no-store',headers:controlHeaders(),signal:AbortSignal.timeout(8000)});
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Kioskstatus niet beschikbaar.');
+      if (!response.ok || typeof data.kiosk !== 'boolean') throw new Error(data.error || 'Kioskstatus niet beschikbaar.');
       kiosk = data.kiosk;
-      modeButton.textContent = kiosk ? 'Kioskmodus verlaten' : 'Kioskmodus starten';
-      modeButton.disabled = false;
+      label();
+      explain();
     } catch (error) {
-      modeButton.textContent = error.message;
-      modeButton.disabled = true;
-    }
+      kiosk = null;
+      modeButton.textContent = 'Kioskstatus opnieuw ophalen';
+      explain(error.message, true);
+    } finally { busy = false; modeButton.disabled = false; }
   };
   modeButton.onclick = async () => {
-    modeButton.disabled = true;
-    modeButton.textContent = kiosk ? 'Kioskmodus verlaten…' : 'Kioskmodus starten…';
+    if (busy) return;
+    if (kiosk === null) { await refresh(); return; }
+    const target = !kiosk;
+    busy = true; modeButton.disabled = true;
+    modeButton.textContent = kiosk ? 'Kioskmodus verlaten?' : 'Kioskmodus starten?';
+    explain();
     try {
       const response = await fetch('/api/kiosk/mode', {
         method:'POST', headers:{'Content-Type':'application/json',...controlHeaders()},
-        body:JSON.stringify({kiosk:!kiosk}), signal:AbortSignal.timeout(10000)
+        body:JSON.stringify({kiosk:target}), signal:AbortSignal.timeout(15000)
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Kioskstand wijzigen is mislukt.');
-      modeButton.textContent = data.message;
-    } catch (error) {
-      modeButton.textContent = error.message;
-      modeButton.disabled = false;
-    }
+      kiosk = typeof data.kiosk === 'boolean' ? data.kiosk : target;
+      explain(data.message);
+    } catch (error) { explain(error.message, true); }
+    finally { label(); busy = false; modeButton.disabled = false; }
   };
-  refresh();
+  document.addEventListener('click', event => {
+    if (event.target.closest('#toggle-toolbar,.navigation-category[data-menu="nuc"]')) void refresh();
+  });
+  void refresh();
 }

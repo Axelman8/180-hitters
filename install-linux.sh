@@ -2,6 +2,7 @@
 set -euo pipefail
 APP_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 command -v python3 >/dev/null || { echo 'Installeer eerst Python: sudo apt install python3'; exit 1; }
+command -v wmctrl >/dev/null || { echo "Installeer eerst wmctrl: sudo apt install wmctrl"; exit 1; }
 command -v xdotool >/dev/null || { echo "Installeer eerst xdotool: sudo apt install xdotool"; exit 1; }
 BROWSER=""
 for candidate in google-chrome chromium chromium-browser firefox; do
