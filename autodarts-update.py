@@ -113,7 +113,8 @@ def identify(home, installation='auto'):
     cli = home / '.local/bin/autodarts'
     image = home / '.local/bin/autodarts-desktop.AppImage'
     bundle = home / '.local/share/autodarts'
-    if installation=='desktop' or (installation=='auto' and image.is_file()):
+    prefer_headless = (home / '.config/180-hitters/prefer-headless').is_file() and cli.is_file()
+    if installation=='desktop' or (installation=='auto' and image.is_file() and not prefer_headless):
         if image.is_symlink(): raise ValueError('De AutoDarts AppImage is een koppeling; controleer de installatie.')
         return 'desktop', desktop_version(image), image
     if cli.is_file():

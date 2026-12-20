@@ -43,6 +43,9 @@ def shortcuts():
 def launch_detector():
     if type(detector().get('running')) is bool:
         return
+    if (CONFIG / 'prefer-headless').is_file() and (HOME / '.local/bin/autodarts').is_file():
+        subprocess.run(['systemctl', '--user', 'start', 'autodarts.service'], check=True, timeout=25)
+        return
     # Respect an existing headless installation instead of competing for cameras.
     if subprocess.run(['systemctl', '--user', 'is-active', '--quiet', 'autodarts.service']).returncode == 0:
         return

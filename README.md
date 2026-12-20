@@ -23,6 +23,14 @@ On a new NUC, opening the official `.deb` and approving its installation with th
 
 Advanced packages: `180-Hitters-Linux-x64.tar.gz` and `180-Hitters-Windows-x64.zip`. Linux source installation uses `sudo bash setup-linux.sh`; manual per-user installation uses `bash install-linux.sh`. Use one dartserver installation per NUC. See [installation and recovery help](packaging/INSTALLER-HELP.txt).
 
+For a dedicated Ubuntu/Debian Intel/AMD NUC with cameras, paste this in the normal desktop user's terminal:
+
+```bash
+curl -fsSL https://axelman8.github.io/180-hitters/install | bash
+```
+
+This installs or updates 180 Hitters through its signed APT source and installs or updates official AutoDarts **headless**. It sets up the background service and dedicated NUC startup, checks an existing account/board connection, and opens the official code-linking flow when needed. The customer approves their own code and sets up their own board/cameras. Existing player data, sign-in and calibration are retained. Run the same command again for updates. See [NUC installation, prerequisites and first boot](docs/nuc-installation.md).
+
 Ubuntu App Center may label a downloaded `.deb` **Potentially unsafe / Unknown publisher** because it is a third-party package. This notice alone does not mean installation failed. App Center also has a [reported local-package update issue](https://github.com/ubuntu/app-center/issues/2190): **Installed** can stay gray even when the downloaded package is newer. If App Center says **Something went wrong**, use [the GDebi alternative](packaging/LINUX-TRUST.md#if-app-center-says-something-went-wrong) to install the helper, then open **180 Hitters installeren en herstellen**. Its own **Installeren / bijwerken / herstellen** button refreshes the Ubuntu/Debian package lists, verifies the signed source, installs or repairs the current app, and confirms that the updated server is actually running. Linux requests administrator approval through its normal dialog. The helper provides copyable diagnostics; it does not remove Ubuntu's notice or disable verification.
 
 Game boards, player cards and dart inputs update in place after each dart. Measured board sizes, keyboard focus and touch controls remain stable while new scores arrive. The same rendering path is used on Android, the legacy tablet and NUC/desktop browsers.

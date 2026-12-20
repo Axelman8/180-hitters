@@ -99,6 +99,7 @@ jobs:
           python3 tests/test_camera_calibration.py
           python3 tests/test_camera_activation.py
           python3 tests/test_autodarts_update.py
+          python3 tests/test_nuc_setup.py
           python3 tests/test_linux_installer.py
           node tests/lives-correction.mjs
           node tests/training-bot-darts.mjs
@@ -154,6 +155,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p dist/downloads release-payload linux-package windows-package
+          python3 packaging/build-nuc-installer.py 180-Hitters-NUC-install.sh
+          sha256sum 180-Hitters-NUC-install.sh > 180-Hitters-NUC-install.sh.sha256
           cp camera-calibrate-gui.py dist/camera-calibrate-gui.py
           cp system-control.py dist/system-control.py
           cp autodarts-update.py dist/autodarts-update.py
@@ -227,6 +230,8 @@ jobs:
           180-Hitters-Linux-Installer.deb.sha256
           180-Hitters-NUC-Cameras-Ubuntu-amd64.deb
           180-Hitters-NUC-Cameras-Ubuntu-amd64.deb.sha256
+          180-Hitters-NUC-install.sh
+          180-Hitters-NUC-install.sh.sha256
           packaging/CAMERA-INSTALLATIE.txt
           packaging/INSTALLER-HELP.txt
           demo/180-Hitters-X01-uitleg.mp4

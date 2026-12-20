@@ -35,6 +35,14 @@ with tempfile.TemporaryDirectory() as directory:
     with patch.object(setup, 'detector', return_value={'running':False}), patch.object(setup.subprocess, 'Popen') as start:
         setup.launch_detector()
         start.assert_not_called()  # a stopped API still has a camera owner
+    headless = setup.HOME / '.local/bin/autodarts'
+    headless.parent.mkdir(parents=True, exist_ok=True);headless.touch()
+    preferred = setup.CONFIG / 'prefer-headless';preferred.touch()
+    with patch.object(setup, 'detector', return_value={}), patch.object(setup.subprocess, 'run', side_effect=run), patch.object(setup.subprocess, 'Popen') as start:
+        setup.launch_detector()
+        assert calls[-1] == ['systemctl', '--user', 'start', 'autodarts.service']
+        start.assert_not_called()  # no unused Desktop installation
+    preferred.unlink()
     setup.APPIMAGE.unlink()
     with patch.object(setup, 'detector', return_value={}), patch.object(setup.subprocess, 'run', return_value=SimpleNamespace(returncode=1)):
         try:
