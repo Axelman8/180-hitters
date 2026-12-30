@@ -76,6 +76,7 @@ function migrate(s){
 }
 try{const saved=JSON.parse(localStorage.getItem(key));if([1,2].includes(saved?.state?.version)&&saved.state.players?.length){state=migrate(saved.state);undo=(saved.undo||[]).map(s=>migrate(s.historyLength===undefined?s:{...s,history:state.history.slice(0,s.historyLength)}));}}catch{}
 let revision=-1, ready=false, syncing=false, busy=false, confirmed=null,resultDismissedOffline=false;
+let lastRemoteScreenActivity=null;
 let botTicket=null;
 const draftOwner=Date.now().toString(36)+Math.random().toString(36).slice(2);
 let sharedDraft=null,draftSequence=0,draftWrites=0;
@@ -88,7 +89,7 @@ async function publishDraft(){
  finally{draftWrites--;}
 
 }
-const localScreen=['127.0.0.1','localhost','::1'].includes(location.hostname);
+const localScreen=['127.0.0.1','localhost','::1'].includes(location.hostname)&&!window.DartsAndroid&&new URLSearchParams(location.search).get('remote')!=='1';
 function packState(s){const {history,...rest}=s;return {...rest,historyLength:history.length};}
 function snapshot(){
  const history= [state,...future.map(item=>item.state)].filter(Boolean).reduce((all,s)=>s.history.length>all.length?s.history:all,[]);
@@ -121,6 +122,9 @@ function receive(data){
  if(!data.match?.historyNavigation)celebrateScore(confirmed,data.match);
  revision=data.revision;confirmed=data.match;sharedDraft=null;
  restore(data.match);cache();
+ // A game change from the phone must be visible on the NUC, even when its
+ // local navigation menu was opened before the remote controller took over.
+ if(localScreen&&data.control?.owner)document.dispatchEvent(new Event('close-navigation'));
  for(const d of document.querySelectorAll('dialog[open]'))if(!d.classList.contains('app-dialog')&&!d.classList.contains('online-dialog')&&!['new-match-dialog','connection-health-dialog','matches-dialog','matches-report-dialog','header-menu','autoscoring-dialog','players-dialog','network-dialog','layout-dialog','transfer-dialog','desktop-update-dialog'].includes(d.id))d.close();
  resetInput();restoreTurnInput();render();
  document.dispatchEvent(new CustomEvent('match-synchronized',{detail:confirmed}));
@@ -156,6 +160,11 @@ async function synchronize(){
   const res=await fetch('/api/state',{cache:'no-store',headers:{'X-Darts-Revision':String(revision)},signal:AbortSignal.timeout(4000)});if(!res.ok)throw Error();
   const data=await res.json();
   updateControl(data.control);
+  if(localScreen){
+   const activity=data.control?.owner?JSON.stringify([data.control.owner,data.control.epoch,data.revision,data.draft?.hits,data.draft?.entry]):null;
+   if(activity&&activity!==lastRemoteScreenActivity)document.dispatchEvent(new Event('close-navigation'));
+   lastRemoteScreenActivity=activity;
+  }
   if(busy||revision!==requestedRevision)return;
   // An explicitly cleared server state wins over a browser's old cached game.
   if(data.match===null&&data.revision===0&&revision===-1&&localScreen&&state){revision=data.revision;if(!await persist())return;}

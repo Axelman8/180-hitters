@@ -5,7 +5,7 @@ import './matches.js';
 import {navigation} from './navigation.js';
 
 const $=id=>document.getElementById(id),actions=$('top-actions'),android=window.DartsAndroid;
-const localNuc=['127.0.0.1','localhost','::1'].includes(location.hostname)&&!android;
+const localNuc=['127.0.0.1','localhost','::1'].includes(location.hostname)&&!android&&new URLSearchParams(location.search).get('remote')!=='1';
 const versionLabel=document.createElement('span');versionLabel.id='app-version';versionLabel.setAttribute('aria-label','Geïnstalleerde versie');
 versionLabel.textContent=android?.isTabletShell===true?'Tablet v…':android?'Mobiel v…':'NUC v…';document.querySelector('header').append(versionLabel);
 async function showVersion(){
@@ -126,8 +126,9 @@ menu.addEventListener('click',event=>{if(event.target===menu)closeMenu();});
 document.addEventListener('open-play-menu',()=>openMenu('play'));
 document.addEventListener('open-main-menu',()=>openMenu());
 document.addEventListener('close-navigation',closeMenu);
-// A fresh app/WebView starts at the menu, with the active match kept behind it.
-queueMicrotask(()=>openMenu());
+// The phone starts in its control menu. The physical NUC screen shows the
+// current match; opening a menu over it would hide every remote score update.
+if(!localNuc)queueMicrotask(()=>openMenu());
 
 function visible(node){return !!node&&!node.hidden&&getComputedStyle(node).display!=='none';}
 let tabletConnection=null,cameraConnected=false,cameraProbeBusy=false,cameraProbeAt=0;
