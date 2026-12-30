@@ -11,7 +11,7 @@ import importlib.util
 from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from autodarts_bridge import AutoDartsBridge
+from autodarts_bridge import AutoDartsBridge, dart
 
 
 class Detector(BaseHTTPRequestHandler):
@@ -144,6 +144,33 @@ class TransientPollFailure(unittest.TestCase):
         self.assertFalse(self.bridge.armed)
         self.assertFalse(self.bridge.connected)
         self.assertIn('TimeoutError', self.bridge.status()['pollError'])
+
+
+class BouncerVisit(unittest.TestCase):
+    def test_failed_bouncer_counts_as_miss_and_keeps_next_dart_active(self):
+        bridge = AutoDartsBridge(threading.Lock(), Path('unused'))
+        bridge.configure(True, False, 10, wake=False)
+        good = {'segmentNumber': 19, 'multiplier': 1, 'segmentName': 'S19',
+                'bouncer': False, 'failed': False}
+        # Detection 3 reports both flags on the same bounce-out.
+        bounce = {'segmentNumber': 0, 'multiplier': 0, 'segmentName': 'Miss',
+                  'bed': 'outside', 'bouncer': True, 'failed': True}
+        self.assertEqual(dart(bounce), {'number': 0, 'mult': 1})
+        self.assertRaises(ValueError, dart, {**bounce, 'bouncer': False})
+        state = lambda throws: {'running': True, 'status': 'throw', 'throws': throws}
+        bridge.observe(state([]))
+        for revision, throws, expected in (
+                (11, [good], {'number': 19, 'mult': 1}),
+                (12, [good, bounce], {'number': 0, 'mult': 1}),
+                (13, [good, bounce, good], {'number': 19, 'mult': 1})):
+            bridge.observe(state(throws))
+            self.assertTrue(bridge.armed)
+            self.assertEqual(len(bridge.pending), 1)
+            self.assertEqual(bridge.pending[0]['hit'], expected)
+            bridge.acknowledge(bridge.pending[0]['id'], revision,
+                               closed=revision == 13)
+        bridge.observe(state([]))
+        self.assertEqual(bridge.pending[0]['kind'], 'removed')
 
 
 class SoftwareStart(unittest.TestCase):

@@ -18,10 +18,10 @@ from urllib.request import Request, urlopen
 
 
 def dart(value):
-    if value.get('failed') is True:
-        raise ValueError('Camerameting is mislukt; controleer de dart handmatig.')
     if value.get('bouncer'):
         return {'number': 0, 'mult': 1}
+    if value.get('failed') is True:
+        raise ValueError('Camerameting is mislukt; controleer de dart handmatig.')
     # Native Detection 0.x sends flat segment fields; 2.x/integrations may
     # provide the nested segment DTO. Keep both formats strict about scores.
     segment = value.get('segment') if isinstance(value.get('segment'), dict) else {
