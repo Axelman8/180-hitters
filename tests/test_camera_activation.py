@@ -99,6 +99,53 @@ class MetadataRefresh(unittest.TestCase):
         self.assertEqual(len(reads), 2)
 
 
+class TransientPollFailure(unittest.TestCase):
+    def setUp(self):
+        self.bridge = AutoDartsBridge(threading.Lock(), Path('unused'))
+        self.bridge.recording = False
+        self.bridge.configure(True, False, 10, wake=False)
+        self.empty = {'running': True, 'status': 'throw', 'throws': []}
+        self.bridge.observe(self.empty)
+        self.assertTrue(self.bridge.armed)
+        self.bridge.calibration_geometry = {'numCams': 3, 'calibrated': True}
+        self.bridge.calibration_checked = time.monotonic()
+
+    def test_one_timeout_recovers_without_disarming_visit(self):
+        first = {'running': True, 'status': 'throw', 'throws': [
+            {'segmentNumber': 20, 'multiplier': 1}]}
+        second = {'running': True, 'status': 'throw', 'throws': [
+            {'segmentNumber': 20, 'multiplier': 1},
+            {'segmentNumber': 5, 'multiplier': 1}]}
+        self.bridge.observe(first)
+        self.bridge.acknowledge(self.bridge.pending[0]['id'], 11)
+        responses = [TimeoutError('brief timeout'), json.dumps(second).encode()]
+        def sleep(_):
+            if not responses:
+                raise StopIteration()
+        with patch.object(self.bridge, 'fetch', side_effect=lambda *args: responses.pop(0)), \
+             patch('autodarts_bridge.time.sleep', side_effect=sleep):
+            with self.assertRaises(StopIteration): self.bridge.poll()
+        self.assertTrue(self.bridge.enabled)
+        self.assertTrue(self.bridge.armed)
+        self.assertTrue(self.bridge.connected)
+        self.assertEqual(self.bridge.status()['pollError'], '')
+        self.assertEqual([event['hit']['number'] for event in self.bridge.pending], [5])
+
+    def test_persistent_failure_pauses_after_three_attempts(self):
+        attempts = 0
+        def sleep(_):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 3:
+                raise StopIteration()
+        with patch.object(self.bridge, 'fetch', side_effect=TimeoutError('offline')), \
+             patch('autodarts_bridge.time.sleep', side_effect=sleep):
+            with self.assertRaises(StopIteration): self.bridge.poll()
+        self.assertFalse(self.bridge.armed)
+        self.assertFalse(self.bridge.connected)
+        self.assertIn('TimeoutError', self.bridge.status()['pollError'])
+
+
 class SoftwareStart(unittest.TestCase):
     def setUp(self):
         spec = importlib.util.spec_from_file_location('camera_broker', Path(__file__).resolve().parents[1] / 'system-control.py')

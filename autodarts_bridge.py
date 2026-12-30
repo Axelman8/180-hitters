@@ -59,6 +59,7 @@ class AutoDartsBridge:
         self.enabled = False
         self.recording = True
         self.connected = False
+        self.poll_error = ''
         self.message = 'Handmatige invoer'
         self.pending = []
         self.armed = False
@@ -100,6 +101,7 @@ class AutoDartsBridge:
 
     def status(self):
         return dict(available=self.available, connected=self.connected,
+                    pollError=self.poll_error,
                     enabled=self.enabled, recording=self.recording,
                     armed=self.armed, message=self.message,
                     pending=self.pending[0] if self.pending else None,
@@ -449,6 +451,7 @@ class AutoDartsBridge:
 
     def poll(self):
         previous = None
+        failures = 0
         while True:
             started = time.monotonic()
             try:
@@ -458,6 +461,8 @@ class AutoDartsBridge:
                 with self.lock:
                     started_detection = bool(value.get('running')) and not bool((self.latest or {}).get('running'))
                     self.observe(value)
+                    failures = 0
+                    self.poll_error = ''
                     # The detector announces running before camera setup may be
                     # loaded. Retry a zero-camera snapshot instead of caching
                     # it forever; refresh healthy metadata at a lower rate.
@@ -474,10 +479,15 @@ class AutoDartsBridge:
                     try: self.jobs.put_nowait((time.time(), value))
                     except queue.Full: self.dropped += 1
                 previous = raw
-            except Exception:
+            except Exception as error:
+                failures += 1
                 with self.lock:
                     self.connected = False
-                    if self.enabled:
+                    self.poll_error = type(error).__name__ + ': ' + str(error)[:160]
+                    # Detection can briefly hold its local state endpoint while
+                    # processing a dart. A single timeout must not disarm the
+                    # current visit and strand its camera-owned draft.
+                    if self.enabled and failures >= 3:
                         self.pause(self.startup['message'] if self.startup['stage'] in ('starting', 'error') else
                                    'Camera aan; verbinding verloren. Kies Camera aan om AutoDarts opnieuw te starten.')
                 previous = None
