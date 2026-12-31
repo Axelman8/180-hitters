@@ -124,7 +124,7 @@ function receive(data){
  restore(data.match);cache();
  // A game change from the phone must be visible on the NUC, even when its
  // local navigation menu was opened before the remote controller took over.
- if(localScreen&&data.control?.owner)document.dispatchEvent(new Event('close-navigation'));
+ if(localScreen&&data.match?.state)document.dispatchEvent(new Event('close-navigation'));
  for(const d of document.querySelectorAll('dialog[open]'))if(!d.classList.contains('app-dialog')&&!d.classList.contains('online-dialog')&&!['new-match-dialog','connection-health-dialog','matches-dialog','matches-report-dialog','header-menu','autoscoring-dialog','players-dialog','network-dialog','layout-dialog','transfer-dialog','desktop-update-dialog'].includes(d.id))d.close();
  resetInput();restoreTurnInput();render();
  document.dispatchEvent(new CustomEvent('match-synchronized',{detail:confirmed}));

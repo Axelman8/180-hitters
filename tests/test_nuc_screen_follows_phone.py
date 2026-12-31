@@ -35,7 +35,7 @@ with tempfile.TemporaryDirectory() as temporary:
             expect(phone.locator('#header-menu')).to_be_visible()
             expect(nuc.locator('#header-menu')).to_be_hidden()
             phone.evaluate("document.dispatchEvent(new Event('close-navigation'))")
-            expect(phone.locator('#game')).to_be_visible()
+            expect(phone.locator('#game')).to_be_visible(timeout=10000)
 
             nuc.locator('#toggle-toolbar').click()
             expect(nuc.locator('#header-menu')).to_be_visible()

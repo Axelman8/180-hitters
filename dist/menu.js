@@ -126,9 +126,9 @@ menu.addEventListener('click',event=>{if(event.target===menu)closeMenu();});
 document.addEventListener('open-play-menu',()=>openMenu('play'));
 document.addEventListener('open-main-menu',()=>openMenu());
 document.addEventListener('close-navigation',closeMenu);
-// The phone starts in its control menu. The physical NUC screen shows the
-// current match; opening a menu over it would hide every remote score update.
-if(!localNuc)queueMicrotask(()=>openMenu());
+// Open the menu on an idle screen. A running NUC match stays visible; the
+// remote controller can still open the menu on its own device.
+queueMicrotask(()=>{if(!localNuc||$('game').hidden)openMenu();});
 
 function visible(node){return !!node&&!node.hidden&&getComputedStyle(node).display!=='none';}
 let tabletConnection=null,cameraConnected=false,cameraProbeBusy=false,cameraProbeAt=0;
